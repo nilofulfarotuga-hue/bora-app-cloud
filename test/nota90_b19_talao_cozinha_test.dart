@@ -140,7 +140,7 @@ void main() {
       expect(t.cliente, 'Bruna');
       expect(t.tipo, 'ENTREGA');
       expect(t.artigos, 3);
-      expect(t.linhas.first.opcoes, ['Tamanho: Grande', 'Extras: Azeitonas, Orégãos']);
+      expect(t.linhas.first.opcoes, ['Tamanho: Grande', 'Extra: Azeitonas, Orégãos']);
       final texto = talaoEmTexto(t);
       expect(texto, contains('Pedido #ABC123'));
       // Verão: 11:05 UTC = 12:05 em Lisboa.

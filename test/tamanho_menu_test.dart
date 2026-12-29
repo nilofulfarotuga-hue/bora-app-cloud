@@ -93,7 +93,7 @@ void main() {
     ]);
     await tester.pumpWidget(MaterialApp(home: Scaffold(body: DriverItemOptions(item: item))));
     final texto = tester.widget<Text>(find.byType(Text).first).textSpan!.toPlainText();
-    expect(texto, contains('Grande (Large)'));
+    expect(texto, contains('Tamanho: Grande'));
     expect(texto, contains('Fuze Tea Pêssego Hibisco Zero Açúcar'));
     expect(texto, isNot(contains('Médio')));
   });

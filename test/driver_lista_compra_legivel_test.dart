@@ -418,14 +418,14 @@ void main() {
       await _abrir(t, _pedidoMcDonalds(), largura: largura);
       expect(find.textContaining('McMenu® Big Mac®'), findsOneWidget);
       for (final linha in [
-        'Selecione o Tamanho: Médio (Medium)',
-        'Deseja adicionar um complemento?: Chicken McNuggets® 4',
-        'Selecione o seu acompanhamento: Batata',
-        'Sem Big Mac®: Sem Pickles, Sem Queijo, Sem Cebola',
-        'Deseja adicionar Ketchup?: Sem Ketchup',
-        'Deseja adicionar um molho?: Molho Batatas',
+        'Tamanho: Médio',
+        'Complemento: Chicken McNuggets® 4',
+        'Acompanhamento: Batata',
+        'Sem pickles, sem queijo, sem cebola',
+        'Não quer: ketchup',
+        'Molho Batatas',
         // 20/12/2026 (fecho-20-12): num menu com tamanho a bebida vai sem tamanho.
-        'Selecione a sua bebida: Coca-Cola',
+        'Bebida: Coca-Cola',
       ]) {
         expect(find.textContaining(linha), findsOneWidget, reason: linha);
       }
@@ -448,12 +448,12 @@ void main() {
     await _abrir(t, _pedidoKfc());
     expect(find.textContaining('Box Meal Coronel'), findsOneWidget);
     for (final linha in [
-      'Escolha o Molho: DIP Barbecue',
-      'Escolha o acompanhamento: Kentucky Fries BBQ Bacon',
-      'Ainda tem espaço?: Extra 4 Hot Wings',
-      'Escolha a Bebida: Sumol Ananás Lata 33cl',
-      'Escolha a Sanduíche: Coronel Double Zinger (Picante)',
-      'Escolhe o Complemento: 2 Hotwings',
+      'Molho: DIP Barbecue',
+      'Acompanhamento: Kentucky Fries BBQ Bacon',
+      'Extra: 4 Hot Wings',
+      'Bebida: Sumol Ananás Lata 33cl',
+      'Sanduíche: Coronel Double Zinger (Picante)',
+      'Complemento: 2 Hotwings',
     ]) {
       expect(find.textContaining(linha), findsOneWidget, reason: linha);
     }

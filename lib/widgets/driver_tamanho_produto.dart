@@ -17,7 +17,10 @@ const Color _vermelho = Color(0xFFDC2626);
 const Color _vermelhoEscuro = Color(0xFF991B1B);
 
 /// "o de 225 ml" / "o MÉDIO" — para as frases da faixa e da confirmação.
-bool _soPmg(String tamanho) => tamanhoSemPmg(tamanho) == null;
+/// "o NORMAL" / "o MINI" (29/12/2026, McFlurry) leem-se como P/M/G, sem "de".
+bool _soPmg(String tamanho) =>
+    tamanhoSemPmg(tamanho) == null ||
+    const {'NORMAL', 'MINI'}.contains(tamanho);
 
 /// Etiqueta grande do tamanho, logo debaixo do nome: letra 24, negrito, fundo
 /// amarelo-claro e borda escura. P/M/G (PEQUENO, MÉDIO, GRANDE) aparecem como

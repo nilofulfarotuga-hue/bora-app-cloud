@@ -24,6 +24,7 @@ import '../services/entrega_propria.dart';
 import '../services/entrega_propria_localizacao.dart';
 import '../services/entrega_semanal.dart';
 import '../services/notification_service.dart';
+import '../services/opcoes_legiveis.dart';
 import '../services/partner_fatura_service.dart';
 import '../widgets/notification_bell.dart';
 import '../widgets/partner_fatura_linha.dart';
@@ -2413,8 +2414,8 @@ class _PartnerOrderCardState extends State<_PartnerOrderCard>
                     Padding(
                       padding: const EdgeInsets.only(left: 14, top: 1),
                       child: Text(
-                        item.displayOptions
-                            .map((o) => o.resumo)
+                        linhasDasOpcoes(item.displayOptions)
+                            .map((l) => l.frase((r) => r.tr))
                             .join('\n'),
                         style: TextStyle(
                           fontSize: 12,

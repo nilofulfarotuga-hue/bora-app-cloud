@@ -13,6 +13,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../models/cart_item.dart';
 import '../../services/estafeta_premios_service.dart';
 import '../../services/preco_balcao.dart';
+import '../../services/tamanho_produto.dart';
 import '../../utils/euros.dart';
 import '../../utils/premio_checkin_linha.dart';
 import '../driver_linha_compra.dart';
@@ -56,6 +57,9 @@ class AdminListaComprasEstafetaSection extends StatefulWidget {
 class _AdminListaComprasEstafetaSectionState
     extends State<AdminListaComprasEstafetaSection> {
   Map<String, int> _premios = const {};
+
+  /// Tamanho de cada item, como o entregador o vê (`estafeta_info_itens`).
+  Map<String, InfoItemEstafeta>? _info;
   int? _reembolsoCents;
   String? _reembolsoEstado;
   bool _temTalao = false;
@@ -68,6 +72,7 @@ class _AdminListaComprasEstafetaSectionState
 
   Future<void> _carregar() async {
     final premios = await EstafetaPremiosService.custosDoPedido(widget.orderId);
+    final info = await EstafetaInfoItensService.buscar(widget.orderId);
     Map<String, dynamic>? talao;
     try {
       talao = await Supabase.instance.client
@@ -82,6 +87,7 @@ class _AdminListaComprasEstafetaSectionState
     if (!mounted) return;
     setState(() {
       _premios = premios;
+      _info = info;
       _temTalao = talao != null;
       final v = talao?['reimbursement_amount_cents'] ??
           talao?['driver_typed_total_cents'];
@@ -138,7 +144,11 @@ class _AdminListaComprasEstafetaSectionState
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                DriverLinhaCompraTexto(item: item, riscado: naoHa),
+                DriverLinhaCompraTexto(
+                  item: item,
+                  riscado: naoHa,
+                  info: _info?[item.productId],
+                ),
                 if (comprado || naoHa)
                   Padding(
                     padding: const EdgeInsets.only(top: 4),

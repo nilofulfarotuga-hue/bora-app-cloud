@@ -4550,6 +4550,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Export PDF',
   'Expresso · até {0} min':
       'Express · up to {0} min',
+  'Extra':
+      'Extra',
   'Extras (+{0} min)':
       'Extras (+{0} min)',
   'Extras (opcional)':
@@ -7276,6 +7278,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'You can\'t report your own review.',
   'Não podes usar um cartão-presente que tu próprio compraste. Envia o link a outra pessoa.':
       'You can\'t use a gift card you bought yourself. Send the link to someone else.',
+  'Não quer':
+      'Doesn\'t want',
   'Não recebemos a confirmação MB WAY. Se pagaste, reabre o pedido; senão tenta de novo.':
       'We did not receive the MB WAY confirmation. If you paid, reopen the order; otherwise try again.',
   'Não recebemos a confirmação MB Way. Se pagaste, reabre a reserva; senão tenta de novo.':

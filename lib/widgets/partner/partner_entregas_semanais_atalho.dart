@@ -10,7 +10,9 @@ import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../l10n/tr.dart';
+import '../../models/product_option.dart';
 import '../../models/restaurant_model.dart';
+import '../../services/opcoes_legiveis.dart';
 
 List<Map<String, dynamic>> _mapas(dynamic v) =>
     v is List ? [for (final e in v) if (e is Map) Map<String, dynamic>.from(e)] : const [];
@@ -108,12 +110,17 @@ class _PartnerEntregasSemanaisScreenState extends State<PartnerEntregasSemanaisS
   }
 
   String _opcoes(Map<String, dynamic> item) {
-    final ops = _mapas(item['selected_options']);
-    return ops.map((o) {
-      final itens = (o['items'] is List) ? (o['items'] as List).join(', ') : '';
-      final txt = '${o['texto'] ?? ''}'.trim();
-      return '${o['group'] ?? ''}: $itens${txt.isEmpty ? '' : ' «$txt»'}';
-    }).join(' · ');
+    return linhasDasOpcoes([
+      for (final o in _mapas(item['selected_options']))
+        SelectedOption(
+          group: '${o['group'] ?? ''}',
+          items: [
+            if (o['items'] is List)
+              for (final e in o['items'] as List) '$e',
+          ],
+          texto: o['texto']?.toString(),
+        ),
+    ]).map((l) => l.frase((r) => r.tr)).join(' · ');
   }
 
   @override

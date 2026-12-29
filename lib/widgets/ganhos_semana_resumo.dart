@@ -172,12 +172,6 @@ class GanhosSemanaResumoState extends State<GanhosSemanaResumo> {
   static String _ddmm(String iso) =>
       iso.length >= 10 ? '${iso.substring(8, 10)}/${iso.substring(5, 7)}' : iso;
 
-  static String _mbway(String? n) {
-    final d = (n ?? '').replaceAll(RegExp(r'\D'), '');
-    if (d.length != 9) return n ?? '';
-    return '${d.substring(0, 3)} ${d.substring(3, 6)} ${d.substring(6)}';
-  }
-
   String _trabalhos(int n) => n == 1 ? '1 trabalho'.tr : '{0} trabalhos'.trArgs([n]);
 
   // ─── UI ───────────────────────────────────────────────────────────────
@@ -417,7 +411,7 @@ class GanhosSemanaResumoState extends State<GanhosSemanaResumo> {
       _acertoDaSemana(Map<String, dynamic> d) {
     final semana = '${d['semana_inicio']}';
     final atual = d['e_semana_atual'] == true;
-    final mb = _mbway(d['bora_mbway'] as String?);
+    final mb = (d['bora_iban'] as String?) ?? '';
     final adm = widget.admin;
     List<(String, num?)> parc(dynamic lista) => ((lista as List?) ?? const [])
         .map((e) => Map<String, dynamic>.from(e as Map))
@@ -437,8 +431,8 @@ class GanhosSemanaResumoState extends State<GanhosSemanaResumo> {
           if (dir == 'driver_pays_bora' && net != 0) {
             return (
               frase: adm
-                  ? 'Ele deve {0} à Bora — MB Way {1}'.trArgs([_eur(net.abs()), mb])
-                  : 'Deves {0} à Bora — MB Way {1}'.trArgs([_eur(net.abs()), mb]),
+                  ? 'Ele deve {0} à Bora — IBAN {1}'.trArgs([_eur(net.abs()), mb])
+                  : 'Deves {0} à Bora — IBAN {1}'.trArgs([_eur(net.abs()), mb]),
               cor: AppColors.error,
               parcelas: parc(s['parcelas']),
               nota: 'Previsão: a semana fecha no domingo.'.tr,
@@ -477,8 +471,8 @@ class GanhosSemanaResumoState extends State<GanhosSemanaResumo> {
                     ? 'Ele entregou {0} à Bora a {1}'.trArgs([_eur(v), quando])
                     : 'Entregaste {0} à Bora a {1}'.trArgs([_eur(v), quando]))
                 : (adm
-                    ? 'Ele deve {0} à Bora — MB Way {1}'.trArgs([_eur(v), mb])
-                    : 'Deves {0} à Bora — MB Way {1}'.trArgs([_eur(v), mb]));
+                    ? 'Ele deve {0} à Bora — IBAN {1}'.trArgs([_eur(v), mb])
+                    : 'Deves {0} à Bora — IBAN {1}'.trArgs([_eur(v), mb]));
           } else {
             frase = pago
                 ? (adm
@@ -530,7 +524,7 @@ class GanhosSemanaResumoState extends State<GanhosSemanaResumo> {
         }
         return (
           frase: deve
-              ? 'Deves {0} à Bora — MB Way {1}'.trArgs([_eur(total), mb])
+              ? 'Deves {0} à Bora — IBAN {1}'.trArgs([_eur(total), mb])
               : pago
                   ? 'A Bora já te pagou {0}'.trArgs([_eur(total)])
                   : 'A Bora paga-te {0} na segunda-feira'.trArgs([_eur(total)]),

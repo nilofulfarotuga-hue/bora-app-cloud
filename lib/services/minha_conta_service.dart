@@ -30,8 +30,17 @@ class MinhaContaService {
 
   static SupabaseClient get _sb => Supabase.instance.client;
 
-  /// O número de MB Way da Bora para pagar a dívida.
-  static const String mbwayBora = '937 501 673';
+  /// O IBAN da empresa para pagar a dívida (29/12/2026, ordem do Danilo: o
+  /// número da Bora não tem MB Way). Vem sempre do servidor; '' = sem resposta.
+  static Future<String> ibanBora() async {
+    try {
+      final r = await _sb.rpc('bora_iban_para_cobranca').timeout(_tempo);
+      return (r as String?)?.trim() ?? '';
+    } catch (e) {
+      debugPrint('[MinhaConta] iban da Bora: $e');
+      return '';
+    }
+  }
 
   /// Sobe sempre que algo se grava na "A minha conta": a barra fina do mapa
   /// e quem mais estiver a mostrar o estado volta a ler.
@@ -253,7 +262,7 @@ class MinhaContaService {
         'user_role': 'driver',
         'subject': 'Pagamento à Bora (estafeta)',
         'question':
-            'Já paguei ${euros(cents)} à Bora por MB Way ($mbwayBora). '
+            'Já paguei ${euros(cents)} à Bora. '
                 'Enviado pela app, em "A minha conta".',
       }).timeout(_tempo);
     } catch (e) {

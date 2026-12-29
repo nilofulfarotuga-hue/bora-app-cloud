@@ -255,6 +255,8 @@ class _MinhaContaScreenState extends State<MinhaContaScreen> {
 
   Future<bool> _comoPagar(ItemConta item) async {
     final cents = _estado?.dividaCents ?? 0;
+    final iban = await MinhaContaService.ibanBora();
+    if (!mounted) return false;
     final pagou = await showModalBottomSheet<bool>(
       context: context,
       isScrollControlled: true,
@@ -270,9 +272,12 @@ class _MinhaContaScreenState extends State<MinhaContaScreen> {
                       fontSize: 18, fontWeight: FontWeight.w800)),
               const SizedBox(height: 10),
               Text(
-                  'Envia por MB Way para o número da Bora. Depois carrega em "Já paguei" e a nossa equipa confirma.'.tr),
+                  iban.isEmpty
+                      ? 'Não foi possível mostrar o IBAN. Fecha e tenta outra vez, ou fala connosco no Suporte.'.tr
+                      : 'Paga por transferência para o IBAN da Bora. Depois carrega em "Já paguei" e a nossa equipa confirma.'.tr),
               const SizedBox(height: 14),
-              Container(
+              if (iban.isNotEmpty)
+                Container(
                 padding: const EdgeInsets.fromLTRB(14, 6, 6, 6),
                 decoration: BoxDecoration(
                   color: context.tema.marca.withValues(alpha: 0.08),
@@ -280,22 +285,21 @@ class _MinhaContaScreenState extends State<MinhaContaScreen> {
                 ),
                 child: Row(
                   children: [
-                    Icon(Icons.phone_iphone, color: context.tema.marcaTexto),
+                    Icon(Icons.account_balance, color: context.tema.marcaTexto),
                     const SizedBox(width: 10),
                     Expanded(
-                      child: Text('MB Way: {0}'.trArgs([MinhaContaService.mbwayBora]),
+                      child: Text('IBAN: {0}'.trArgs([iban]),
                           style: const TextStyle(
                               fontWeight: FontWeight.w800, fontSize: 16)),
                     ),
                     IconButton(
-                      tooltip: 'Copiar número'.tr,
+                      tooltip: 'Copiar IBAN'.tr,
                       icon: const Icon(Icons.copy),
                       onPressed: () {
                         Clipboard.setData(ClipboardData(
-                            text: MinhaContaService.mbwayBora
-                                .replaceAll(' ', '')));
+                            text: iban.replaceAll(' ', '')));
                         ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(content: Text('Número copiado.'.tr)));
+                            SnackBar(content: Text('IBAN copiado.'.tr)));
                       },
                     ),
                   ],

@@ -1859,8 +1859,8 @@ const Map<String, String> kStringsZh = <String, String>{
       '已在线付款',
   'Pago pela Stripe ✅ a {0}':
       'Stripe 已付款 ✅ {0}',
-  'Pague por MB Way para {0}':
-      '请用 MB Way 付款到 {0}',
+  'Pague por transferência para o IBAN {0}':
+      '请通过银行转账付款到 IBAN {0}',
   'Palavra-passe':
       '密码',
   'Palavra-passe alterada':

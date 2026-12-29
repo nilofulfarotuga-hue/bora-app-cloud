@@ -423,7 +423,7 @@ EstadoMinhaConta montarMinhaConta({
     rotulo: divida > 0 ? 'Deves à Bora ${euros(divida)}' : 'Sem dívidas à Bora',
     rotuloCurto: 'dívida ${euros(divida)}',
     estado: divida > 0 ? EstadoItemConta.falta : EstadoItemConta.ok,
-    detalhe: divida > 0 ? 'Paga por MB Way e carrega em "Já paguei".' : null,
+    detalhe: divida > 0 ? 'Paga por transferência e carrega em "Já paguei".' : null,
     bloqueiaOnline: divida > 0 && bloqueadoPorDivida,
   ));
 

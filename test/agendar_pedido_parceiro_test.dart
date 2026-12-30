@@ -198,6 +198,121 @@ void main() {
       await t.pumpWidget(const SizedBox());
     });
 
+    group('30/12/2026: os cartões têm o botão do passo seguinte', () {
+      final ovos = RestaurantModel(
+        id: 'ovos',
+        name: 'Ovos Fulfaro',
+        phone: '',
+        address: '',
+        email: '',
+        photoUrl: '',
+        cuisineType: 'Mercearia',
+        isPartner: true,
+        category: BusinessCategory.store,
+        entregaPropria: true,
+      );
+
+      testWidgets('entrega própria: aceita aqui, para a hora que o cliente escolheu', (t) async {
+        ecraAlto(t);
+        final api = ApiFalsa(lista: [pedido('ped-aaaa1111', utc(3, 18))]);
+        final aceites = <(String, DateTime)>[];
+        await t.pumpWidget(MaterialApp(
+          home: PartnerAgendadosScreen(
+            restaurant: ovos,
+            api: api,
+            relogio: () => utc(3, 12),
+            aoAvisar: (_) {},
+            intervalo: const Duration(hours: 1),
+            aceitarNoServidor: (id, em) async {
+              aceites.add((id, em));
+              api.lista = [pedido('ped-aaaa1111', utc(3, 18), estado: 'preparing')];
+              return (ok: true, erro: null);
+            },
+          ),
+        ));
+        await t.pumpAndSettle();
+        await t.tap(find.byKey(const Key('agendado-aceitar-ped-aaaa1111')));
+        await t.pumpAndSettle();
+        expect(aceites, [('ped-aaaa1111', utc(3, 18))]);
+        expect(find.text('Pedido aceite.'), findsOneWidget);
+        expect(find.byKey(const Key('agendado-aceitar-ped-aaaa1111')), findsNothing);
+        expect(find.byKey(const Key('agendado-a-caminho-ped-aaaa1111')), findsOneWidget);
+        await t.pumpWidget(const SizedBox());
+      });
+
+      testWidgets('servidor recusa: diz que não deu e o botão continua', (t) async {
+        ecraAlto(t);
+        await t.pumpWidget(MaterialApp(
+          home: PartnerAgendadosScreen(
+            restaurant: ovos,
+            api: ApiFalsa(lista: [pedido('ped-aaaa1111', utc(3, 18))]),
+            relogio: () => utc(3, 12),
+            aoAvisar: (_) {},
+            intervalo: const Duration(hours: 1),
+            aceitarNoServidor: (_, __) async => (ok: false, erro: 'x'),
+          ),
+        ));
+        await t.pumpAndSettle();
+        await t.tap(find.byKey(const Key('agendado-aceitar-ped-aaaa1111')));
+        await t.pumpAndSettle();
+        expect(find.textContaining('Não foi possível aceitar o pedido'), findsOneWidget);
+        expect(find.byKey(const Key('agendado-aceitar-ped-aaaa1111')), findsOneWidget);
+        await t.pumpWidget(const SizedBox());
+      });
+
+      testWidgets('a caminho: "Entregue" marca e o pedido sai da lista', (t) async {
+        ecraAlto(t);
+        final api = ApiFalsa(lista: [pedido('ped-aaaa1111', utc(3, 18), estado: 'onTheWay')]);
+        final marcas = <String>[];
+        await t.pumpWidget(MaterialApp(
+          home: PartnerAgendadosScreen(
+            restaurant: ovos,
+            api: api,
+            relogio: () => utc(3, 18),
+            aoAvisar: (_) {},
+            intervalo: const Duration(hours: 1),
+            marcarNoServidor: (id, acao) async {
+              marcas.add('$id $acao');
+              api.lista = const [];
+              return (ok: true, erro: null);
+            },
+          ),
+        ));
+        await t.pumpAndSettle();
+        await t.tap(find.byKey(const Key('agendado-entregue-ped-aaaa1111')));
+        await t.pumpAndSettle();
+        expect(marcas, ['ped-aaaa1111 entregue']);
+        expect(find.byKey(const Key('agendados-vazio')), findsOneWidget);
+        await t.pumpWidget(const SizedBox());
+      });
+
+      testWidgets('restaurante: tocar no cartão volta ao ecrã principal', (t) async {
+        ecraAlto(t);
+        await t.pumpWidget(MaterialApp(
+          home: Builder(
+            builder: (c) => TextButton(
+              onPressed: () => Navigator.of(c).push(MaterialPageRoute<void>(
+                builder: (_) => PartnerAgendadosScreen(
+                  restaurant: loja,
+                  api: ApiFalsa(lista: [pedido('ped-aaaa1111', utc(3, 18))]),
+                  relogio: () => utc(3, 12),
+                  aoAvisar: (_) {},
+                  intervalo: const Duration(hours: 1),
+                ),
+              )),
+              child: const Text('principal'),
+            ),
+          ),
+        ));
+        await t.tap(find.text('principal'));
+        await t.pumpAndSettle();
+        await t.tap(find.byKey(const Key('agendado-ped-aaaa1111')));
+        await t.pumpAndSettle();
+        expect(find.text('principal'), findsOneWidget);
+        expect(find.byType(PartnerAgendadosScreen), findsNothing);
+      });
+    });
+
     testWidgets('erro de rede: mostra a mensagem em vez de rebentar', (t) async {
       ecraAlto(t);
       await t.pumpWidget(MaterialApp(

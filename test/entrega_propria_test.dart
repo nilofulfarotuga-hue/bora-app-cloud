@@ -170,6 +170,30 @@ void main() {
   });
 
   group('posição ao vivo de quem entrega (adendo 16/12)', () {
+    test('30/12: o pedido lê a posição só a caminho e sem estafeta', () {
+      Map<String, dynamic> linha(String status, {String? estafeta}) => {
+            'id': 'ovo-1',
+            'total': 15.89,
+            'price': 15.89,
+            'status': status,
+            'service_type': 'restaurant',
+            'restaurant_id': 'ovos-frescos-guarda',
+            'vendor_name': 'Ovos Fulfaro',
+            'is_partner_store': true,
+            'items': const [],
+            'driver_lat': 40.54,
+            'driver_lng': -7.25,
+            'assigned_driver_id': estafeta,
+          };
+      // ignore: deprecated_member_use_from_same_package
+      double? lat(Map<String, dynamic> l) => OrderModel.fromSupabase(l).driverLat;
+      // ignore: deprecated_member_use_from_same_package
+      expect(OrderModel.fromSupabase(linha('onTheWay')).driverLng, -7.25);
+      expect(lat(linha('onTheWay')), 40.54);
+      expect(lat(linha('preparing')), isNull);
+      expect(lat(linha('onTheWay', estafeta: 'e1')), isNull);
+    });
+
     final enviados = <(String, double, double)>[];
     ({double lat, double lng})? pos = (lat: 40.54, lng: -7.27);
     Map<String, dynamic> resposta = {'ok': true};

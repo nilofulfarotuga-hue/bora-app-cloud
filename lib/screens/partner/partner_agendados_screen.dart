@@ -5,20 +5,32 @@
 /// aberto; o aviso com a app fechada vem do servidor — proposta 03).
 ///
 /// Só se chega aqui com o interruptor `scheduled_orders_enabled` ligado (o
-/// atalho do painel esconde-se desligado). Aceitar/recusar continua no ecrã
-/// principal: aqui é para ver o que vem aí.
+/// atalho do painel esconde-se desligado).
+///
+/// 30/12/2026 (Danilo, Ovos Fulfaro): os cartões não faziam nada ao toque e
+/// mandavam "aceitar no ecrã principal". Agora cada cartão tem o botão do passo
+/// seguinte: "Aceitar pedido" (lojas que não são de comida) e, nas lojas que
+/// entregam elas próprias, "A caminho" e "Entregue". Nos restaurantes, que
+/// escolhem os minutos de preparação, tocar no cartão volta ao ecrã principal.
 library;
 
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../config/bora_tema.dart';
 import '../../models/restaurant_model.dart';
 import '../../services/agendar_pedido.dart';
 import '../../services/agendar_pedido_service.dart';
+import '../../services/entrega_propria_localizacao.dart';
+import '../../services/entrega_semanal.dart';
+import '../../services/notification_service.dart'
+    show cancelPartnerOrderNotification;
+import '../../services/quando_chamar_service.dart';
 import '../../services/sound_service.dart';
 import '../../utils/hora_lisboa.dart';
+import '../../widgets/partner/quando_chamar_estafeta.dart';
 
 import '../../l10n/tr.dart';
 class PartnerAgendadosScreen extends StatefulWidget {
@@ -29,6 +41,8 @@ class PartnerAgendadosScreen extends StatefulWidget {
     this.relogio,
     this.aoAvisar,
     this.intervalo = const Duration(seconds: 30),
+    this.aceitarNoServidor,
+    this.marcarNoServidor,
   });
 
   final RestaurantModel restaurant;
@@ -45,6 +59,14 @@ class PartnerAgendadosScreen extends StatefulWidget {
   /// De quanto em quanto tempo o ecrã refaz as contas (e, de 4 em 4, vai ao servidor).
   final Duration intervalo;
 
+  /// Só para testes: faz de `partner_aceitar_pedido` (com a hora de pronto).
+  final Future<({bool ok, String? erro})> Function(
+      String orderId, DateTime prontoEm)? aceitarNoServidor;
+
+  /// Só para testes: faz de `entrega_propria_marcar` ('a_caminho'/'entregue').
+  final Future<({bool ok, String? erro})> Function(
+      String orderId, String acao)? marcarNoServidor;
+
   @override
   State<PartnerAgendadosScreen> createState() => _PartnerAgendadosScreenState();
 }
@@ -58,6 +80,9 @@ class _PartnerAgendadosScreenState extends State<PartnerAgendadosScreen> {
   int _ticks = 0;
   final Set<String> _avisados = <String>{};
   SoundService? _som;
+
+  /// Pedidos com um botão carregado à espera do servidor.
+  final Set<String> _ocupados = <String>{};
 
   DateTime _agora() => (widget.relogio ?? DateTime.now)();
 
@@ -107,6 +132,158 @@ class _PartnerAgendadosScreenState extends State<PartnerAgendadosScreen> {
         }
       });
     }
+  }
+
+  void _dizer(String texto, {bool erro = false}) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(
+        content: Text(texto),
+        backgroundColor: erro ? context.tema.erroTexto : null,
+      ));
+  }
+
+  /// Aceita aqui mesmo. Nas lojas que entregam elas próprias (ou de entrega
+  /// semanal/diária) vale a hora que o cliente escolheu; nas outras que não são
+  /// de comida pergunta-se "Quando chamamos o estafeta?", como no painel.
+  Future<void> _aceitar(PedidoAgendado p) async {
+    if (!_ocupados.add(p.id)) return;
+    setState(() {});
+    try {
+      final loja = widget.restaurant;
+      var horaDoCliente = loja.entregaPropria;
+      if (!horaDoCliente) {
+        final semanal = EntregaSemanalEstado.instance;
+        await semanal.verificarLoja(loja.id);
+        if (!mounted) return;
+        horaDoCliente = semanal.horaDoCliente(loja.id, p.quando);
+      }
+      final agora = _agora();
+      DateTime prontoEm;
+      if (horaDoCliente) {
+        prontoEm = p.quando.isBefore(agora) ? agora : p.quando;
+      } else {
+        final escolha = await escolherQuandoChamarEstafeta(context,
+            loja: loja, pedidoPara: p.quando);
+        if (escolha == null || !mounted) return;
+        prontoEm = escolha.prontoEm(_agora());
+      }
+      final r = await (widget.aceitarNoServidor ??
+          aceitarPedidoProntoEm)(p.id, prontoEm);
+      if (r.ok) {
+        // Pára o toque deste pedido, como o painel faz.
+        unawaited(cancelPartnerOrderNotification(p.id)
+            .catchError((Object e) => debugPrint('[Agendados] toque: $e')));
+        _dizer('Pedido aceite.'.tr);
+      } else {
+        _dizer(
+            'Não foi possível aceitar o pedido — #{0}.{1}'
+                .trArgs([p.codigo, motivoAceitarComHora(r.erro)]),
+            erro: true);
+      }
+      if (mounted) await _carregar(silencioso: true);
+    } finally {
+      _ocupados.remove(p.id);
+      if (mounted) setState(() {});
+    }
+  }
+
+  static Future<({bool ok, String? erro})> _marcarSupabase(
+      String orderId, String acao) async {
+    try {
+      final r = await Supabase.instance.client.rpc('entrega_propria_marcar',
+          params: {'p_order_id': orderId, 'p_acao': acao});
+      return (
+        ok: r is Map && r['ok'] == true,
+        erro: r is Map ? r['error']?.toString() : null
+      );
+    } catch (e) {
+      debugPrint('[Agendados] entrega_propria_marcar: $e');
+      return (ok: false, erro: e.toString());
+    }
+  }
+
+  /// "A caminho" / "Entregue" da entrega própria — o mesmo que no painel.
+  Future<void> _marcar(PedidoAgendado p, String acao) async {
+    if (!_ocupados.add(p.id)) return;
+    setState(() {});
+    try {
+      final r =
+          await (widget.marcarNoServidor ?? _marcarSupabase)(p.id, acao);
+      if (!r.ok) {
+        _dizer(
+            r.erro == 'pagamento_por_confirmar'
+                ? 'O pagamento na app ainda não está confirmado.'.tr
+                : 'Não foi possível marcar. Tente outra vez.'.tr,
+            erro: true);
+      } else if (acao == 'entregue') {
+        EntregaPropriaLocalizacao.instance.parar(p.id);
+        _dizer('Pedido entregue.'.tr);
+      } else {
+        final comGps = await EntregaPropriaLocalizacao.instance.iniciar(p.id);
+        _dizer(comGps
+            ? 'A caminho — o cliente foi avisado e vê a tua posição no mapa.'.tr
+            : 'A caminho — o cliente foi avisado. Sem localização, não vê o mapa a mexer.'.tr);
+      }
+      if (mounted) await _carregar(silencioso: true);
+    } finally {
+      _ocupados.remove(p.id);
+      if (mounted) setState(() {});
+    }
+  }
+
+  /// O botão do passo seguinte, ou null quando aqui não há nada a fazer.
+  Widget? _botao(PedidoAgendado p) {
+    final ocupado = _ocupados.contains(p.id);
+    final ({String chave, String texto, IconData icone, VoidCallback acao})? b;
+    if (!p.aceite) {
+      b = widget.restaurant.lojaNaoComida || widget.restaurant.entregaPropria
+          ? (
+              chave: 'aceitar',
+              texto: 'Aceitar pedido'.tr,
+              icone: Icons.check,
+              acao: () => _aceitar(p),
+            )
+          : null;
+    } else if (widget.restaurant.entregaPropria && p.estado == 'preparing') {
+      b = (
+        chave: 'a-caminho',
+        texto: 'A caminho'.tr,
+        icone: Icons.local_shipping_outlined,
+        acao: () => _marcar(p, 'a_caminho'),
+      );
+    } else if (widget.restaurant.entregaPropria && p.estado == 'onTheWay') {
+      b = (
+        chave: 'entregue',
+        texto: 'Entregue'.tr,
+        icone: Icons.check_circle_outline,
+        acao: () => _marcar(p, 'entregue'),
+      );
+    } else {
+      b = null;
+    }
+    if (b == null) return null;
+    return Padding(
+      padding: const EdgeInsets.only(top: 10),
+      child: ElevatedButton.icon(
+        key: Key('agendado-${b.chave}-${p.id}'),
+        onPressed: ocupado ? null : b.acao,
+        icon: ocupado
+            ? const SizedBox(
+                width: 18,
+                height: 18,
+                child: CircularProgressIndicator(strokeWidth: 2),
+              )
+            : Icon(b.icone),
+        label: Text(b.texto),
+        style: ElevatedButton.styleFrom(
+          backgroundColor: context.tema.destaque2,
+          foregroundColor: context.tema.sobreDestaque2,
+          minimumSize: const Size(double.infinity, 48),
+        ),
+      ),
+    );
   }
 
   /// Marca como avisados (e dispara o som) os pedidos que acabaram de entrar nos 30 min.
@@ -244,14 +421,19 @@ class _PartnerAgendadosScreenState extends State<PartnerAgendadosScreen> {
       fim: inicio.add(const Duration(minutes: kAgendarJanelaMinutos)),
     );
     final cor = urgente ? context.tema.aviso : context.tema.divisor;
+    final botao = _botao(p);
     return Card(
       key: Key('agendado-${p.id}'),
+      clipBehavior: Clip.antiAlias,
       margin: const EdgeInsets.only(bottom: 10),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(12),
         side: BorderSide(color: cor, width: urgente ? 2 : 1),
       ),
-      child: Padding(
+      child: InkWell(
+        // Sem botão aqui, o cartão leva ao painel, onde está o passo seguinte.
+        onTap: botao == null ? () => Navigator.of(context).maybePop() : null,
+        child: Padding(
         padding: const EdgeInsets.all(12),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -291,7 +473,9 @@ class _PartnerAgendadosScreenState extends State<PartnerAgendadosScreen> {
             Text(
               p.aceite
                   ? 'Aceite{0}'.trArgs([p.prepMin != null ? ' · preparação ${p.prepMin} min' : ''])
-                  : 'Por aceitar — aceita no ecrã principal'.tr,
+                  : botao == null
+                      ? 'Por aceitar — aceita no ecrã principal'.tr
+                      : 'Por aceitar'.tr,
               key: Key('agendado-estado-${p.id}'),
               style: TextStyle(
                 fontSize: 12,
@@ -299,7 +483,9 @@ class _PartnerAgendadosScreenState extends State<PartnerAgendadosScreen> {
                 color: p.aceite ? context.tema.sucesso : context.tema.erro,
               ),
             ),
+            if (botao != null) botao,
           ],
+        ),
         ),
       ),
     );

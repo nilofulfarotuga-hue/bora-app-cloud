@@ -1747,6 +1747,16 @@ const Map<String, String> kStringsZh = <String, String>{
       '已经叫了骑手。请在订单里和骑手联系。',
   'O estafeta leva {0} pedidos: {1}':
       '骑手一起送 {0} 个订单：{1}',
+  'Não pagas na loja · Cobras {0}':
+      '在店内不用付款 · 向顾客收取 {0}',
+  'NÃO PAGAS NADA NA LOJA':
+      '在店内不用付款',
+  'Só recolhes o pedido. Depois cobras {0} ao cliente e acertas com a Bora no fecho semanal.':
+      '只需取餐。之后向顾客收取 {0}，并在每周结算时与 Bora 结清。',
+  'O estafeta não te paga nada. A Bora paga-te no fecho semanal.':
+      '骑手不会付款给你。Bora 会在每周结算时付款给你。',
+  'Não pagaste nada na loja':
+      '你在店内没有付款',
   'O estafeta paga-te {0} em dinheiro quando vier buscar o pedido.':
       '骑手来取餐时会付给你 {0} 现金。',
   'O fecho é feito todas as segundas-feiras.':

@@ -18,6 +18,7 @@ import '../../config/app_spacing.dart';
 import '../../models/partner_product.dart' show diasDaLinha, kDiasSemanaCurtos;
 import '../../models/restaurant_model.dart';
 import '../../stores/restaurant_store.dart';
+import '../../widgets/admin/admin_dinheiro_no_fecho_card.dart';
 import '../../widgets/admin/admin_dados_fiscais_card.dart';
 import '../../widgets/admin/admin_user_roles_sheet.dart';
 import '../../widgets/bora/bora_primary_button.dart';
@@ -480,6 +481,9 @@ class _AdminPartnerDetailScreenState extends State<AdminPartnerDetailScreen>
           if (r['is_partner'] == true) ...[
             const SizedBox(height: 24),
             _commissionBillingCard(),
+            // 30/12/2026: a loja recebe em mão do entregador ou da Bora no fechamento.
+            const SizedBox(height: 24),
+            AdminDinheiroNoFechoCard(restaurantId: widget.restaurantId),
             // DAC7 (missão boom-burger 27/10): ver/corrigir os dados fiscais.
             const SizedBox(height: 24),
             AdminDadosFiscaisCard(restaurantId: widget.restaurantId),

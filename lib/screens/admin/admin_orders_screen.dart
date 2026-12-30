@@ -901,7 +901,9 @@ class _AdminOrdersScreenState extends State<AdminOrdersScreen> {
                                             padding: const EdgeInsets.only(
                                                 top: 2),
                                             child: Text(
-                                              'Estafeta paga à loja: ${eur((o['loja_pagar_valor'] as num?) ?? 0)} (pagar na loja)',
+                                              ((o['loja_pagar_valor'] as num?) ?? 0) <= 0
+                                                  ? 'Estafeta não paga na loja (a Bora paga no fechamento)'
+                                                  : 'Estafeta paga à loja: ${eur((o['loja_pagar_valor'] as num?) ?? 0)} (pagar na loja)',
                                               style: const TextStyle(
                                                   color: AppColors.accent,
                                                   fontSize: 12,

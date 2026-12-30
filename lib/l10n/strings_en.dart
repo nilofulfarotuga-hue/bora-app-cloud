@@ -7556,6 +7556,16 @@ const Map<String, String> kStringsEn = <String, String>{
       'The courier is taking {0} orders: {1}',
   'O estafeta não compra nada e pedimos ao suporte para fechar o teu Favor.':
       'The courier will not buy anything and we will ask support to close your errand.',
+  'Não pagas na loja · Cobras {0}':
+      'You pay nothing at the store · You collect {0}',
+  'NÃO PAGAS NADA NA LOJA':
+      'YOU PAY NOTHING AT THE STORE',
+  'Só recolhes o pedido. Depois cobras {0} ao cliente e acertas com a Bora no fecho semanal.':
+      'Just pick up the order. Then collect {0} from the customer and settle with Bora in the weekly closing.',
+  'O estafeta não te paga nada. A Bora paga-te no fecho semanal.':
+      'The courier pays you nothing. Bora pays you in the weekly closing.',
+  'Não pagaste nada na loja':
+      'You paid nothing at the store',
   'O estafeta paga-te {0} em dinheiro quando vier buscar o pedido.':
       'The courier pays you {0} in cash when picking up the order.',
   'O estafeta precisa de ~€{0} (orçaste €{1}). Pagas o valor do talão.':

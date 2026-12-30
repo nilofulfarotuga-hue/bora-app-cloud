@@ -168,6 +168,11 @@ ficaria a dever 15,47 em vez de 1,67. Acertado a 10/11 (cópia `bkp_acerto_graca
 | **R4** | parceiro chama estafeta (2.4.1) | dinheiro | igual a 2.4.1, NÃO mudou | igual | igual |
 | **R5** | ir buscar (takeaway) | — | sem estafeta, NÃO mudou | — | igual |
 
+**R1b — loja que recebe da Bora no fecho (Danilo, 30/12/2026, Churrasqueira do Mileu):** as lojas em
+`platform_settings.partner_dinheiro_no_fecho_lojas` ficam em `pagar_loja` com valor 0. O estafeta só recolhe,
+cobra ao cliente e fica a dever cobrado − ganho dele; a Bora paga a loja inteira no fecho. Liga-se por loja no
+painel admin (ficha do parceiro).
+
 **Conta do estafeta em R1:** deve à Bora = cobrado ao cliente − pago à loja − ganho dele.
 No caso real: 19,71 − 13,80 − 4,24 = **1,67**.
 

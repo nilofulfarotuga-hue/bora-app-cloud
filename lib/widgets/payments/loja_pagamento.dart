@@ -40,6 +40,12 @@ LojaPagamento? lojaPagamentoDe(String? valor) {
 extension LojaPagamentoDoPedido on OrderModel {
   /// O que o estafeta faz na loja (null = pedido sem loja ou pedido antigo).
   LojaPagamento? get lojaPagamento => lojaPagamentoDe(lojaPagamentoEstado);
+
+  /// 30/12/2026 (Churrasqueira do Mileu): loja parceira que não recebe do
+  /// estafeta. O servidor manda `pagar_loja` com 0 €: ele só recolhe, cobra ao
+  /// cliente, e a Bora paga a loja no fecho semanal.
+  bool get lojaRecebeNoFecho =>
+      lojaPagamento == LojaPagamento.pagarLoja && lojaPagarValor <= 0;
 }
 
 /// O estafeta ainda vai a caminho da loja / está na loja.
@@ -67,6 +73,9 @@ String? linhaDinheiroEstafeta(OrderModel o) {
   final cobrar = eur(o.totalToCollectCash);
   switch (o.lojaPagamento) {
     case LojaPagamento.pagarLoja:
+      if (o.lojaRecebeNoFecho) {
+        return 'Não pagas na loja · Cobras {0}'.trArgs([cobrar]);
+      }
       return 'Pagas {0} na loja · Cobras {1}'
           .trArgs([eur(o.lojaPagarValor), cobrar]);
     case LojaPagamento.jaPago:
@@ -170,6 +179,15 @@ class FaixaDinheiroEstafeta extends StatelessWidget {
     if (estafetaAntesDaRecolha(o)) {
       switch (loja) {
         case LojaPagamento.pagarLoja:
+          if (o.lojaRecebeNoFecho) {
+            return (
+              cor: AppColors.primary,
+              icone: Icons.shopping_bag,
+              titulo: 'NÃO PAGAS NADA NA LOJA'.tr,
+              sub: 'Só recolhes o pedido. Depois cobras {0} ao cliente e acertas com a Bora no fecho semanal.'
+                  .trArgs([eur(o.totalToCollectCash)]),
+            );
+          }
           return (
             cor: AppColors.accent,
             icone: Icons.storefront,

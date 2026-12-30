@@ -2193,7 +2193,9 @@ class _DriverHomeScreenState extends State<DriverHomeScreen>
                           child: Text(
                             // pagar-na-loja (10/11): na loja parceira o que
                             // ficou registado é o preço de balcão pago à loja.
-                            order.lojaPagamento == LojaPagamento.pagarLoja
+                            order.lojaRecebeNoFecho
+                                ? 'Não pagaste nada na loja'.tr
+                                : order.lojaPagamento == LojaPagamento.pagarLoja
                                 ? 'Pagaste {0} à loja na recolha'.trArgs(
                                     [eur(order.finalPurchaseValue ?? order.lojaPagarValor)])
                                 // 15/12/2026 (estafeta-sem-total): o que ELE

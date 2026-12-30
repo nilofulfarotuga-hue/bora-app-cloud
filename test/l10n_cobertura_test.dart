@@ -149,8 +149,12 @@ void main() {
 /// nunca daria pela frase nova que alguém acrescentou a um ecrã.
 /// A expressão da varredura, no topo para o teste de auto-verificação lhe poder
 /// chamar directamente. Ver o comentário longo em [_chavesPedidasNoCodigo].
+///
+/// `[^\\]` (30/12/2026): a barra invertida só casa como escape. Antes casava de
+/// duas maneiras e um ficheiro cheio de regex fazia o tempo crescer em
+/// potência de 2 (o teste ficava mais de uma hora preso no CI).
 final RegExp _padraoTr = RegExp(
-  r"""(['"])((?:\\.|(?!\1).)*?)\1\s*\.tr(?:Args\()?(?![A-Za-z])""",
+  r"""(['"])((?:\\.|(?!\1)[^\\])*?)\1\s*\.tr(?:Args\()?(?![A-Za-z])""",
   dotAll: true,
 );
 

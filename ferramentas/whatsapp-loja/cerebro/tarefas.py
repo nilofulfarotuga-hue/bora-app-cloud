@@ -208,7 +208,8 @@ AVISADOS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "_atrasos_av
 # com o pedido agendado para 16/12 as 14:00.
 EM_ANDAMENTO = ("created", "preparing", "readyForPickup", "callingDriver", "driverAccepted", "pickedUp", "onTheWay")
 JANELA_ATRASOS_H = 6        # pedidos mais velhos do que isto nao se vigiam (conta-se da hora marcada nos agendados)
-MARGEM_AGENDADO_MIN = 10    # agendado: atrasado so 10 min depois da hora marcada
+MARGEM_AGENDADO_MIN = 10    # agendado: atrasado so 10 min depois do FIM do horario escolhido
+JANELA_AGENDADO_MIN = 30    # sem fim gravado, o horario que a app mostra e de 30 min (_sched_windows_core)
 
 
 def _data(v):
@@ -239,7 +240,12 @@ def limite_do_pedido(o, media_min):
     minutos = lambda n: datetime.timedelta(minutes=n)  # noqa: E731
     marcado = _data(o.get("scheduled_for"))
     if marcado:
-        return marcado + minutos(MARGEM_AGENDADO_MIN)
+        # Danilo, 30/12/2026 (caso Sonia, ovos 18h-20h, aviso as 18:11): scheduled_for e o INICIO do horario; so ha
+        # atraso depois do FIM. Vale para todas as lojas.
+        fim = _data(o.get("janela_fim"))
+        if fim is None or fim < marcado:
+            fim = marcado + minutos(JANELA_AGENDADO_MIN)
+        return fim + minutos(MARGEM_AGENDADO_MIN)
     horas = []
     prometido = _data(o.get("prometido_ate"))
     if prometido:
@@ -264,7 +270,9 @@ def juntar_promessas(rows):
     linhas = supa.select("pedido_promessas", select="order_id,prometido_ate_mostrado,prometido_ate",
                          order_id="in.(%s)" % ",".join(ids))
     horas = {str(p["order_id"]): p.get("prometido_ate_mostrado") or p.get("prometido_ate") for p in linhas or []}
-    return [dict(o, prometido_ate=horas.get(str(o["id"]))) for o in rows]
+    janelas = supa.select("pedido_entrega_semanal", select="order_id,fim", order_id="in.(%s)" % ",".join(ids))
+    fins = {str(j["order_id"]): j.get("fim") for j in janelas or []}
+    return [dict(o, prometido_ate=horas.get(str(o["id"])), janela_fim=fins.get(str(o["id"]))) for o in rows]
 
 
 def escolher_atrasados(rows, media_min, agora):

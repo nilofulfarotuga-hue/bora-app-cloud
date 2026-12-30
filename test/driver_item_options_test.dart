@@ -204,14 +204,13 @@ void main() {
     expect(find.textContaining('Bebida: Coca-Cola'), findsOneWidget);
     expect(find.textContaining('Coca-Cola Média'), findsNothing);
     expect(find.textContaining('Acompanhamento: Batata'), findsOneWidget);
-    expect(find.textContaining('Molho: Sem molho'), findsOneWidget);
     expect(
         find.textContaining('Complemento: Chicken McNuggets 4'),
         findsOneWidget);
-    expect(find.textContaining('Ketchup: Sem ketchup'), findsOneWidget);
-    expect(
-        find.textContaining('Sem Big Mac: Sem pickles, Sem cebola'),
-        findsOneWidget);
+    // 29/12/2026 (opcoes-claras): recusas juntas no fim, remoções sem o produto.
+    expect(find.textContaining('Não quer: molho, ketchup'), findsOneWidget);
+    expect(find.textContaining('Sem pickles, sem cebola'), findsOneWidget);
+    expect(find.textContaining('Sem Big Mac'), findsNothing);
 
     // SEM DUPLICAÇÃO no texto renderizado: cada grupo aparece UMA vez
     // (displayOptions não juntou selected_options com selected_options_priced).
@@ -225,10 +224,9 @@ void main() {
       'Tamanho:',
       'Bebida:',
       'Acompanhamento:',
-      'Molho:',
       'Complemento:',
-      'Ketchup:',
-      'Sem Big Mac:',
+      'Sem pickles',
+      'Não quer:',
     ]) {
       expect(dados.split(grupo).length - 1, 1,
           reason: '"$grupo" devia aparecer exatamente 1 vez em:\n$dados');
@@ -325,7 +323,8 @@ void main() {
         find.text('Abóbora Cabotiá (ao peso) — 500 g (meio quilo) × 1'),
         findsOneWidget);
     expect(find.textContaining('Escolhe a quantidade:'), findsNothing);
-    expect(find.textContaining('Extras: Sem sal'), findsOneWidget);
+    expect(find.textContaining('Sem sal'), findsOneWidget);
+    expect(find.textContaining('Extras:'), findsNothing);
     expect(tester.takeException(), isNull);
   });
 
@@ -443,12 +442,8 @@ void main() {
     expect(find.textContaining('Bebida: Coca-Cola'), findsOneWidget);
     expect(find.textContaining('Coca-Cola Média'), findsNothing);
       expect(find.textContaining('Acompanhamento: Batata'), findsOneWidget);
-      expect(find.textContaining('Molho: Sem molho'), findsOneWidget);
-      expect(find.textContaining('Ketchup: Sem ketchup'), findsOneWidget);
-      expect(
-        find.textContaining('Sem Big Mac: Sem pickles, Sem cebola'),
-        findsOneWidget,
-      );
+      expect(find.textContaining('Não quer: molho, ketchup'), findsOneWidget);
+      expect(find.textContaining('Sem pickles, sem cebola'), findsOneWidget);
 
       // Cada grupo UMA vez — o "Complemento" que está nas duas listas não se
       // repete, e o nome puro (sem preço) não aparece uma 2.ª vez.
@@ -464,10 +459,9 @@ void main() {
         'Tamanho:',
         'Bebida:',
         'Acompanhamento:',
-        'Molho:',
         'Complemento:',
-        'Ketchup:',
-        'Sem Big Mac:',
+        'Sem pickles',
+        'Não quer:',
       ]) {
         expect(
           dados.split(grupo).length - 1,
@@ -584,13 +578,13 @@ void main() {
         of: find.byType(DriverItemOptions), matching: find.byType(Text)));
     final linhas = t.textSpan!.toPlainText().split('\n');
     expect(linhas, [
-      '1. Escolha a Sanduíche: Coronel Double Zinger (Picante)',
-      '2. Escolha o acompanhamento: Kentucky Fries BBQ Bacon',
-      '3. Escolha a Bebida: Sumol Ananás Lata 33cl',
-      '4. Escolhe o Complemento: 2 Hotwings',
-      '5. Escolha o Molho: DIP Barbecue',
-      '6. Ainda tem espaço?: Extra 4 Hot Wings',
-      '7. Desejas adicionar talheres ao pedido?: Não, obrigado',
+      '1. Sanduíche: Coronel Double Zinger (Picante)',
+      '2. Acompanhamento: Kentucky Fries BBQ Bacon',
+      '3. Bebida: Sumol Ananás Lata 33cl',
+      '4. Complemento: 2 Hotwings',
+      '5. Molho: DIP Barbecue',
+      '6. Extra: 4 Hot Wings',
+      'Não quer: talheres',
     ]);
     TextStyle? estiloDe(String texto) {
       TextStyle? achado;
@@ -601,8 +595,8 @@ void main() {
       return achado;
     }
 
-    expect(estiloDe('Não, obrigado')!.fontSize, 12);
-    expect(estiloDe('Não, obrigado')!.color, Colors.grey.shade500);
+    expect(estiloDe('talheres')!.fontSize, 12);
+    expect(estiloDe('talheres')!.color, Colors.grey.shade500);
     expect(ehRemocao('Sem pickles'), isTrue);
     expect(ehRemocao('Semente'), isFalse);
     expect(ehRespostaNao('Não'), isTrue);
@@ -628,10 +622,10 @@ void main() {
     final t = tester.widget<Text>(find.descendant(
         of: find.byType(DriverItemOptions), matching: find.byType(Text)));
     expect(t.textSpan!.toPlainText(),
-        'Remover ingredientes Whopper®: Sem cebola, Sem picles');
+        'Sem cebola, sem picles');
     TextStyle? cebola;
     t.textSpan!.visitChildren((s) {
-      if (s is TextSpan && s.text == 'Sem cebola') cebola = s.style;
+      if (s is TextSpan && s.text == 'Sem cebola, sem picles') cebola = s.style;
       return cebola == null;
     });
     expect(cebola!.color, const Color(0xFFB91C1C));

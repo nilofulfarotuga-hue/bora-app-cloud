@@ -7,6 +7,7 @@ import '../../config/app_colors.dart';
 import '../../models/order_edit.dart';
 import '../../models/order_model.dart';
 import '../../models/product_option.dart';
+import '../../services/opcoes_legiveis.dart';
 import '../../services/order_edit_service.dart';
 import '../../services/interruptores_app.dart';
 import '../../utils/search_text.dart';
@@ -373,8 +374,8 @@ class _EmFaltaSheetState extends State<_EmFaltaSheet> {
                 separatorBuilder: (_, __) => const Divider(height: 1),
                 itemBuilder: (_, i) {
                   final it = itens[i];
-                  final opc = it.displayOptions
-                      .map((o) => '${o.group}: ${o.items.join(', ')}')
+                  final opc = linhasDasOpcoes(it.displayOptions)
+                      .map((l) => l.frase((r) => r.tr))
                       .join(' · ');
                   return Padding(
                     padding: const EdgeInsets.symmetric(vertical: 6),

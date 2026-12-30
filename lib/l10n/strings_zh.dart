@@ -1009,6 +1009,8 @@ const Map<String, String> kStringsZh = <String, String>{
       '导出 CSV',
   'Exportar PDF':
       '导出 PDF',
+  'Extra':
+      '加料',
   'Extrato':
       '账单',
   'Extrato Bora':
@@ -1681,6 +1683,8 @@ const Map<String, String> kStringsZh = <String, String>{
       '不能订位',
   'Não podes denunciar a tua própria avaliação.':
       '不能举报自己的评价。',
+  'Não quer':
+      '不要',
   'Não recebeste? Vê a pasta de spam antes de pedir outra vez.':
       '没收到？再次申请前请先看看垃圾邮件。',
   'Não tens conta? Criar conta de parceiro':

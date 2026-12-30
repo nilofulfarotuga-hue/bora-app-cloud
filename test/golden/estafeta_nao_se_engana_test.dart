@@ -374,19 +374,19 @@ void main() {
         tamanho: kTamanhos[1],
       );
       final rich = find.byWidgetPredicate((w) =>
-          w is RichText && w.text.toPlainText().contains('Escolha a Sanduíche'));
+          w is RichText && w.text.toPlainText().contains('Sanduíche: Coronel Original'));
       expect(rich, findsOneWidget);
       final texto = tester.widget<RichText>(rich).text.toPlainText();
       final ordem = [
-        '1. Escolha a Sanduíche',
-        '2. Escolha os Ingredientes Extra',
-        '3. Escolha o acompanhamento',
-        '4. Escolha a Bebida',
-        '5. Escolhe o Complemento',
-        '6. Escolha o Molho',
-        '7. Ainda tem espaço?',
-        '8. Pretende uma sobremesa?',
-        '9. Desejas adicionar talheres',
+        '1. Sanduíche: Coronel Original',
+        '2. Extra: Bacon',
+        '3. Acompanhamento: ',
+        '4. Bebida: ',
+        '5. Complemento: 2 Hot Wings',
+        '6. Molho BBQ',
+        '7. Talheres: Sim',
+        // 29/12/2026 (opcoes-claras): as recusas vão no fim, sem número.
+        'Não quer: extras, sobremesa',
       ];
       var ultimo = -1;
       for (final passo in ordem) {

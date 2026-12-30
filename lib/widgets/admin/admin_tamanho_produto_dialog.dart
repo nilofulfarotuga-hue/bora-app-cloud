@@ -6,6 +6,10 @@
 // são os produtos da mesma loja com o mesmo nome base e outro tamanho. É o que
 // o estafeta vê em grande na lista de compras (e a faixa vermelha "ATENÇÃO:
 // nesta loja há outros tamanhos"). Para mudar o tamanho, muda-se o nome.
+//
+// 29/12/2026 (opcoes-claras-estafeta): quando o nome não diz o tamanho mas o
+// balcão tem dois (McFlurry normal e Mini), quem manda é a regra em
+// Configurações → `tamanhos_balcao_regras`; a resposta traz `pela_regra`.
 
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -49,6 +53,10 @@ class AdminTamanhoProdutoDialog extends StatelessWidget {
     final tamanho = resposta != null
         ? resposta!['tamanho']?.toString()
         : tamanhoDoNome(nome);
+    final pelaRegra = resposta?['pela_regra'] == true;
+    final outrosBalcao = ((resposta?['outros_balcao'] as List?) ?? const [])
+        .map((e) => '$e')
+        .toList();
     final outros = ((resposta?['outros'] as List?) ?? const [])
         .whereType<Map>()
         .toList();
@@ -71,10 +79,20 @@ class AdminTamanhoProdutoDialog extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 4),
-            const Text(
-              'Lido do nome do produto (só leitura). Para mudar, edite o nome.',
-              style: TextStyle(fontSize: 12, color: Colors.black54),
+            Text(
+              pelaRegra
+                  ? 'Definido pela regra de tamanhos do balcão. Para mudar: '
+                      'Configurações → tamanhos_balcao_regras (não mude o nome, '
+                      'o robô do Glovo reconhece o produto por ele).'
+                  : 'Lido do nome do produto (só leitura). Para mudar, edite o nome.',
+              style: const TextStyle(fontSize: 12, color: Colors.black54),
             ),
+            if (outrosBalcao.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Text('No balcão também existe: ${outrosBalcao.join(', ')} '
+                    '(o estafeta vê o aviso vermelho).'),
+              ),
             if (resposta == null)
               const Padding(
                 padding: EdgeInsets.only(top: 8),
@@ -95,7 +113,7 @@ class AdminTamanhoProdutoDialog extends StatelessWidget {
                     '${o['disponivel'] == false ? ' (indisponível)' : ''}',
                   ),
                 ),
-            ] else if (resposta != null) ...[
+            ] else if (resposta != null && outrosBalcao.isEmpty) ...[
               const SizedBox(height: 12),
               const Text('Não há outros tamanhos deste produto na loja.'),
             ],

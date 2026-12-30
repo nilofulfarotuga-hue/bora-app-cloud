@@ -14,8 +14,12 @@ import 'package:flutter/material.dart';
 import '../l10n/tr.dart';
 import '../models/cart_item.dart';
 import '../models/product_option.dart';
+import '../services/opcoes_legiveis.dart';
 import '../services/tamanho_menu.dart';
 import '../services/weight_portions.dart';
+
+export '../services/opcoes_legiveis.dart'
+    show ehGrupoTamanho, ehRemocao, ehRespostaNao;
 
 /// Cópia defensiva dos items do pedido para a lista de compras do estafeta:
 /// preserva TODOS os campos (incluindo opções e basePrice) em objects novos,
@@ -145,32 +149,41 @@ String? avisoTamanhoMenu(CartItem item, {Map<String, int>? ordemGrupos}) {
   return null;
 }
 
-/// O grupo do tamanho do menu ("Tamanho", "Selecione o Tamanho").
-bool ehGrupoTamanho(String grupo) => grupo.toLowerCase().contains('tamanho');
-
-/// "Sem pickles", "Sem cebola" — remoções, a vermelho.
-bool ehRemocao(String escolha) =>
-    RegExp(r'^\s*sem\b', caseSensitive: false).hasMatch(escolha);
-
-/// "Não", "Não, obrigado" — o estafeta tem de carregar em "não" nesse ecrã do
-/// quiosque: aparece em cinzento pequeno.
-bool ehRespostaNao(String escolha) => RegExp(
-      r'^\s*n[aã]o(\s*,?\s*obrigad[oa])?\s*[.!]?\s*$',
-      caseSensitive: false,
-    ).hasMatch(escolha);
-
 /// 14/11/2026 (B.6b): na lista do estafeta a opção diz só o que é ("Média
 /// (18 peças)"); o preço já está somado no preço de balcão da linha, à
 /// direita. Tira o sufixo " (+2,00 €)" que o modelo põe nas opções pagas.
 String semPrecoDaOpcao(String item) =>
     item.replaceFirst(RegExp(r' \(\+[^()]*\)$'), '');
 
+/// As linhas de opções de um item para o estafeta: ordem do quiosque
+/// ([optionsForDriver]), sem preços, sem tamanho repetido num menu com tamanho,
+/// e em texto que se percebe ao balcão ([linhasDasOpcoes]).
+List<LinhaOpcao> linhasParaEstafeta(CartItem item, {Map<String, int>? ordemGrupos}) {
+  // 20/12 (fecho-20-12, bloco 2): num menu com tamanho, a bebida e o acompanhamento aparecem sem
+  // tamanho ("Coca-Cola", não "Coca-Cola Média" num menu Grande); a faixa do tamanho diz o resto.
+  final menuComTamanho = avisoTamanhoMenu(item, ordemGrupos: ordemGrupos) != null;
+  return linhasDasOpcoes([
+    for (final o in optionsForDriver(item, ordemGrupos: ordemGrupos))
+      SelectedOption(
+        group: o.group,
+        items: [
+          for (final e in o.items)
+            menuComTamanho && !ehGrupoTamanho(o.group)
+                ? nomeSemTamanho(semPrecoDaOpcao(e))
+                : semPrecoDaOpcao(e),
+        ],
+        texto: o.texto,
+      ),
+  ]);
+}
+
 /// Linhas com as escolhas do cliente por baixo do nome do produto, pela ordem
-/// do quiosque (ver [optionsForDriver]): com 2 ou mais grupos cada um é um
-/// passo numerado ("1. Selecione o Tamanho: Médio", "2. Acompanhamento: …").
-/// O tamanho vai a negrito, as remoções ("Sem …") a vermelho e as respostas
-/// "Não"/"Não, obrigado" em cinzento pequeno. Produtos sem opções (pedidos
-/// antigos) não mostram nada.
+/// do quiosque: com 2 ou mais linhas cada uma é um passo numerado
+/// ("1. Tamanho: Médio", "2. Acompanhamento: Batata", "3. Sem cebola").
+/// O tamanho vai a negrito, "Extra: …" a negrito, as remoções ("Sem …") a
+/// vermelho. As recusas ("Não, obrigado", "Sem molho") não são compras: vão
+/// juntas no fim, sem número, em cinzento pequeno ("Não quer: molho").
+/// Produtos sem opções (pedidos antigos) não mostram nada.
 class DriverItemOptions extends StatelessWidget {
   const DriverItemOptions({super.key, required this.item, this.ordemGrupos});
 
@@ -183,59 +196,55 @@ class DriverItemOptions extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final options = optionsForDriver(item, ordemGrupos: ordemGrupos);
-    if (options.isEmpty) return const SizedBox.shrink();
-    // 20/12 (fecho-20-12, bloco 2): num menu com tamanho, a bebida e o acompanhamento aparecem sem
-    // tamanho ("Coca-Cola", não "Coca-Cola Média" num menu Grande); a faixa do tamanho diz o resto.
-    final menuComTamanho = avisoTamanhoMenu(item, ordemGrupos: ordemGrupos) != null;
-    final numerar = options.length > 1;
-    final base = TextStyle(
-      fontSize: 13,
-      height: 1.35,
-      color: Colors.grey.shade800,
-    );
-    // 04/12/2026 (compra-estafeta-legivel): uma opção por linha, com o nome do
-    // grupo, sempre por inteiro (sem maxLines nem "…"). Continua UM só Text
-    // (agora Text.rich, para as cores): os testes de regressão contam cada
-    // grupo uma vez dentro dele.
+    final linhas = linhasParaEstafeta(item, ordemGrupos: ordemGrupos);
+    if (linhas.isEmpty) return const SizedBox.shrink();
+    final numerar =
+        linhas.where((l) => l.tipo != TipoOpcao.naoQuer).length > 1;
+    final cinzento = TextStyle(fontSize: 12, color: Colors.grey.shade500);
+    // 04/12/2026 (compra-estafeta-legivel): uma opção por linha, sempre por
+    // inteiro (sem maxLines nem "…"). Continua UM só Text (Text.rich, para as
+    // cores): os testes de regressão contam cada linha uma vez dentro dele.
     final spans = <InlineSpan>[];
-    for (var i = 0; i < options.length; i++) {
-      final o = options[i];
+    for (var i = 0; i < linhas.length; i++) {
+      final l = linhas[i];
+      final recusa = l.tipo == TipoOpcao.naoQuer;
+      final forte =
+          l.tipo == TipoOpcao.tamanho || l.tipo == TipoOpcao.extra;
       if (i > 0) spans.add(const TextSpan(text: '\n'));
-      final tamanho = ehGrupoTamanho(o.group);
-      spans.add(TextSpan(
-        text: '${numerar ? '${i + 1}. ' : ''}${o.group}: ',
-        style: TextStyle(
-          fontWeight: tamanho ? FontWeight.w800 : FontWeight.w600,
-          color: Colors.grey.shade900,
-        ),
-      ));
-      for (var j = 0; j < o.items.length; j++) {
-        final escolhaCrua = semPrecoDaOpcao(o.items[j]);
-        final escolha = menuComTamanho && !tamanho ? nomeSemTamanho(escolhaCrua) : escolhaCrua;
-        if (j > 0) spans.add(const TextSpan(text: ', '));
-        TextStyle? estilo;
-        if (ehRemocao(escolha)) {
-          estilo = const TextStyle(
-              color: _vermelho, fontWeight: FontWeight.w700);
-        } else if (ehRespostaNao(escolha)) {
-          estilo = TextStyle(fontSize: 12, color: Colors.grey.shade500);
-        } else if (tamanho) {
-          estilo = const TextStyle(
-              fontWeight: FontWeight.w800, color: Colors.black);
-        }
-        spans.add(TextSpan(text: escolha, style: estilo));
+      final cabeca = '${numerar && !recusa ? '${i + 1}. ' : ''}'
+          '${l.rotulo == null ? '' : '${l.rotulo!.tr}: '}';
+      if (cabeca.isNotEmpty) {
+        spans.add(TextSpan(
+          text: cabeca,
+          style: recusa
+              ? cinzento
+              : TextStyle(
+                  fontWeight: forte ? FontWeight.w800 : FontWeight.w600,
+                  color: Colors.grey.shade900,
+                ),
+        ));
       }
-      if ((o.texto ?? '').isNotEmpty) {
-        spans.add(TextSpan(text: ' «${o.texto}»'));
-      }
+      final estilo = switch (l.tipo) {
+        TipoOpcao.remocao =>
+          const TextStyle(color: _vermelho, fontWeight: FontWeight.w700),
+        TipoOpcao.naoQuer => cinzento,
+        TipoOpcao.tamanho || TipoOpcao.extra =>
+          const TextStyle(fontWeight: FontWeight.w800, color: Colors.black),
+        TipoOpcao.escolha => null,
+      };
+      spans.add(TextSpan(text: l.escolhas.join(', '), style: estilo));
+      if (l.fim.isNotEmpty) spans.add(TextSpan(text: l.fim));
     }
     return Padding(
       padding: const EdgeInsets.only(top: 3),
       child: Text.rich(
         TextSpan(children: spans),
         softWrap: true,
-        style: base,
+        style: TextStyle(
+          fontSize: 13,
+          height: 1.35,
+          color: Colors.grey.shade800,
+        ),
       ),
     );
   }

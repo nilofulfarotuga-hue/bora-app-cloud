@@ -1895,6 +1895,8 @@ const Map<String, String> kStringsZh = <String, String>{
       '已接单 #{0}。{1}。',
   'Pedido aceite — pronto em {0} min':
       '已接单，{0} 分钟后做好',
+  'Pedido aceite.':
+      '已接单。',
   'Pedido agendado: {0}. Comece a preparar.':
       '预约订单：{0}。请开始准备。',
   'Pedido cancelado.':
@@ -1985,6 +1987,8 @@ const Map<String, String> kStringsZh = <String, String>{
       '餐厅平面图',
   'Podes escrever a morada completa à mão.':
       '你可以手动填写完整地址。',
+  'Por aceitar':
+      '待接单',
   'Por aceitar — aceita no ecrã principal':
       '待接单，请在主页面接受',
   'Por transferir':

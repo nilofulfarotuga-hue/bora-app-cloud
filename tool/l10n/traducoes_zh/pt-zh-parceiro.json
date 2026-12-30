@@ -1404,5 +1404,7 @@
  "dez": "12月",
  "Pague por transferência para o IBAN {0}": "请通过银行转账付款到 IBAN {0}",
  "Extra": "加料",
- "Não quer": "不要"
+ "Não quer": "不要",
+ "Por aceitar": "待接单",
+ "Pedido aceite.": "已接单。"
 }

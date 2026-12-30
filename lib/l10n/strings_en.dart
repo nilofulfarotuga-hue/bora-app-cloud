@@ -8676,6 +8676,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Order accepted — #{0}. {1}.',
   'Pedido aceite — pronto em {0} min':
       'Order accepted — ready in {0} min',
+  'Pedido aceite.':
+      'Order accepted.',
   'Pedido adicional':
       'Extra order',
   'Pedido adicional: +{0}':
@@ -9052,6 +9054,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Popular',
   'Populares na Guarda':
       'Popular in Guarda',
+  'Por aceitar':
+      'Pending acceptance',
   'Por aceitar — aceita no ecrã principal':
       'Pending acceptance — accept on the main screen',
   'Por agora só fazes entregas e corridas.':

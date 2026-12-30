@@ -581,6 +581,11 @@ class OrderModel {
   // status, making it look like nothing had changed. Fixed by mapping every
   // persisted column back to its correct Dart type.
   // ─────────────────────────────────────────────────────────────────────────
+  static bool _semEstafetaACaminho(Map<String, dynamic> data) =>
+      data['status'] == 'onTheWay' &&
+      data['assigned_driver_id'] == null &&
+      data['driver_id'] == null;
+
   factory OrderModel.fromSupabase(Map<String, dynamic> data) {
     final statusStr = data['status'] as String? ?? 'created';
     final status = OrderStatus.values.firstWhere(
@@ -799,8 +804,16 @@ class OrderModel {
       errandBudgetStatus: data['errand_budget_status'] as String?,
       errandBudgetRequestedCents:
           (data['errand_budget_requested_cents'] as num?)?.toInt(),
-      // driver_lat / driver_lng intentionally NOT read — single source of
-      // truth is DriverStore.currentDriver.location (drivers table realtime).
+      // driver_lat / driver_lng: com estafeta a fonte é sempre o canal dele
+      // (`driver_locations`), por isso não se leem. Exceção (30/12/2026, Ovos
+      // Fulfaro): na entrega própria não há estafeta e a posição de quem
+      // entrega só existe nesta linha — sem isto o cliente nunca via o mapa.
+      driverLat: _semEstafetaACaminho(data)
+          ? (data['driver_lat'] as num?)?.toDouble()
+          : null,
+      driverLng: _semEstafetaACaminho(data)
+          ? (data['driver_lng'] as num?)?.toDouble()
+          : null,
       items: parsedItems,
       substitutionResponses:
           (data['substitution_responses'] as Map<String, dynamic>?)

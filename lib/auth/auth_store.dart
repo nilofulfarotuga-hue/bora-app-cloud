@@ -2224,6 +2224,23 @@ class AuthStore extends ChangeNotifier {
   // SharedPreferences persistence
   // ─────────────────────────────────────────────────────────────────────────
 
+  /// Uma conta activa de cada vez, como em [switchToRole] (30/12/2026, Ovos
+  /// Fulfaro). No arranque, a sessão chega primeiro e o metadata diz
+  /// "cliente"; a seguir este restauro punha o parceiro por cima SEM tirar o
+  /// cliente. Com as duas activas, o OrderStore lia só os pedidos feitos pelo
+  /// dono como cliente e o painel da loja ficava sem os pedidos dos clientes.
+  void _soUmaContaActiva(AuthRole papel) {
+    final existe = switch (papel) {
+      AuthRole.client => _currentClient != null,
+      AuthRole.driver => _currentDriver != null,
+      AuthRole.partner => _currentPartner != null,
+    };
+    if (!existe) return;
+    if (papel != AuthRole.client) _currentClient = null;
+    if (papel != AuthRole.driver) _currentDriver = null;
+    if (papel != AuthRole.partner) _currentPartner = null;
+  }
+
   // ── FIX: _initFromPrefs now RE-AUTHENTICATES with Supabase after
   // restoring a session from SharedPreferences. Previously it only
   // restored the local account objects without touching the Supabase
@@ -2324,6 +2341,7 @@ class AuthStore extends ChangeNotifier {
         final email = map['email'] as String? ?? '';
         final phone = map['phone'] as String? ?? '';
         _currentDriver = _driversByEmail[email] ?? _driversByPhone[phone];
+        _soUmaContaActiva(AuthRole.driver);
         // SEC — a conta já traz a password do secure storage (ou legada).
         final password = _currentDriver?.password ?? '';
 
@@ -2371,6 +2389,7 @@ class AuthStore extends ChangeNotifier {
           final map = jsonDecode(clientJson) as Map<String, dynamic>;
           final email = map['email'] as String? ?? '';
           _currentClient = _clientsByEmail[email];
+          _soUmaContaActiva(AuthRole.client);
           // SEC — a conta já traz a password do secure storage (ou legada).
           final password = _currentClient?.password ?? '';
 
@@ -2395,6 +2414,7 @@ class AuthStore extends ChangeNotifier {
         final map = jsonDecode(partnerJson) as Map<String, dynamic>;
         final email = map['email'] as String;
         _currentPartner = _partnersByEmail[email];
+        _soUmaContaActiva(AuthRole.partner);
         // SEC — a conta já traz a password do secure storage (ou legada).
         final password = _currentPartner?.password ?? '';
 

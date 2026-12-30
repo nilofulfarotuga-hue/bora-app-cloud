@@ -66,7 +66,8 @@ class LojaColunas {
       'reservations_enabled,takeaway_enabled,curbside_enabled,'
       'takeaway_default_prep_minutes,business_hours,avg_rating,ratings_count,'
       'hero_image_url,coming_soon,coming_soon_text,app_markup_pct,pausa_ate,'
-      'busy_extra_minutes,busy_until,is_active_admin,approval_status';
+      'busy_extra_minutes,busy_until,is_active_admin,approval_status,'
+      'entrega_propria';
 
   /// [modelo] e, com sessão, as colunas do dono.
   static String doModelo({required bool comSessao}) =>

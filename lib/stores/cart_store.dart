@@ -548,10 +548,19 @@ class CartStore extends ChangeNotifier {
   /// recolha. Quem decide se há mesmo é o servidor (janelas). Festas desde
   /// 27/11/2026 (os itens "Na hora"; a encomenda de festa tem a data dela).
   bool get _lojaPodeAgendar =>
-      (_serviceType == OrderServiceType.restaurant ||
-          _serviceType == OrderServiceType.storeShopping) &&
-      !_vendorComingSoon &&
-      _vendorRestaurantId != null;
+      _tipoComHora && !_vendorComingSoon && _vendorRestaurantId != null;
+
+  /// Só a entrega de restaurante e de loja/mercado leva a hora marcada.
+  bool get _tipoComHora =>
+      _serviceType == OrderServiceType.restaurant ||
+      _serviceType == OrderServiceType.storeShopping;
+
+  /// A frase "Pedido AGENDADO para…" que segue na nota deste pedido; `null`
+  /// sem hora escolhida para esta loja ou num pedido que não a leva (favor,
+  /// envio, recolha).
+  String? get notaDaHoraMarcada => _tipoComHora
+      ? AgendarPedidoEstado.instance.notaParaLoja(_vendorRestaurantId)
+      : null;
 
   /// Esta loja recebe pedidos agendados? Só quando o servidor deu janelas
   /// para ela nos próximos dias (`scheduled_windows_for_store`) — a regra não
@@ -1273,6 +1282,19 @@ class CartStore extends ChangeNotifier {
     _requiresCar = false;
     _deixarAPorta = false;
     _vendorName = null;
+    // 31/12/2026 (favor 7b0be608): o favor não tem loja nem hora marcada. Sem
+    // isto herdava as do carrinho anterior e saía com "Pedido AGENDADO para…"
+    // na nota, de um pedido que já tinha seguido.
+    _vendorRestaurantId = null;
+    _vendorComingSoon = false;
+    _vendorIsFestas = false;
+    _vendorFechada = false;
+    _vendorForaDeHoras = false;
+    _vendorAvisoFechada = '';
+    _checkinValeId = null;
+    _checkinValeValorCents = 0;
+    _festasQuando = null;
+    AgendarPedidoEstado.instance.limpar();
     _pickupLocation = home; // null se não houver paragem-casa
     // Favor (08/10/2026, pedido 74dd4ecc): o texto da recolha ficava com a
     // rua de um carrinho anterior ("Rua do Ferrinho") porque ninguém o
@@ -2087,7 +2109,7 @@ class CartStore extends ChangeNotifier {
     // Agendar pedidos (C5, 29/10/2026): grava a hora escolhida no pedido já
     // criado (RPC dedicada, sem tocar create_order). Atrás do interruptor,
     // não-fatal: se falhar, a hora segue na nota do pedido para o parceiro ver.
-    if (newOrderId != null) {
+    if (newOrderId != null && _tipoComHora) {
       // Revisão 15/11 (achado 3): com o carrinho mantido (MB WAY à espera), a
       // hora escolhida também fica — senão a 2.ª tentativa saía "para agora".
       // Apaga-se em [limparDepoisDoPedido].
@@ -2115,6 +2137,32 @@ class CartStore extends ChangeNotifier {
     _tipCents = 0;
     _walletAppliedCents = 0;
     clearCart();
+  }
+
+  /// O que está no carrinho, para reconhecer mais tarde se ainda é o mesmo.
+  String get marcaDoCarrinho => [
+        _serviceType.name,
+        _vendorRestaurantId ?? _vendorName ?? '',
+        identityHashCode(_errandSession),
+        for (final i in _items) '${identityHashCode(i)}x${i.quantity}',
+      ].join('|');
+
+  /// Cartão: o pagamento entrou e o carrinho já virou pedido, mesmo quando o
+  /// pedido demora a nascer ([orderId] `null`, 31/12/2026): grava a hora no
+  /// pedido, se já existe, e limpa tudo, a hora marcada incluída. Só com
+  /// `clearCart` a hora ficava e passava para a compra seguinte.
+  ///
+  /// [marca] é a [marcaDoCarrinho] de quando se pagou: quem saiu do ecrã
+  /// durante a espera pode já ter outro carrinho, e nesse não se mexe.
+  Future<void> fecharPedidoDoCartao({String? orderId, String? marca}) async {
+    bool outroCarrinho() => marca != null && marca != marcaDoCarrinho;
+    if (outroCarrinho()) return;
+    if (orderId != null && _tipoComHora) {
+      await AgendarPedidoEstado.instance
+          .gravarEscolha(orderId, restaurantId: _vendorRestaurantId);
+      if (outroCarrinho()) return;
+    }
+    limparDepoisDoPedido();
   }
 
   /// Revisão 15/11 (achados 1 e 2): lê no servidor o pedido MB WAY que deixou

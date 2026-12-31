@@ -1543,6 +1543,8 @@ const Map<String, String> kStringsZh = <String, String>{
       '新的用餐时长',
   'Nunca visitou':
       '从未来过',
+  'NÃO PAGAS NADA NA LOJA':
+      '在店内不用付款',
   'Não':
       '不',
   'Não apareceu':
@@ -1679,6 +1681,10 @@ const Map<String, String> kStringsZh = <String, String>{
       '这一天没有可以建议的空闲时间。',
   'Não há mesas livres para este grupo nesse turno.':
       '这个时段没有适合这个人数的空桌。',
+  'Não pagas na loja · Cobras {0}':
+      '在店内不用付款 · 向顾客收取 {0}',
+  'Não pagaste nada na loja':
+      '你在店内没有付款',
   'Não pode fazer reservas':
       '不能订位',
   'Não podes denunciar a tua própria avaliação.':
@@ -1747,6 +1753,8 @@ const Map<String, String> kStringsZh = <String, String>{
       '已经叫了骑手。请在订单里和骑手联系。',
   'O estafeta leva {0} pedidos: {1}':
       '骑手一起送 {0} 个订单：{1}',
+  'O estafeta não te paga nada. A Bora paga-te no fecho semanal.':
+      '骑手不会付款给你。Bora 会在每周结算时付款给你。',
   'O estafeta paga-te {0} em dinheiro quando vier buscar o pedido.':
       '骑手来取餐时会付给你 {0} 现金。',
   'O fecho é feito todas as segundas-feiras.':
@@ -2421,6 +2429,8 @@ const Map<String, String> kStringsZh = <String, String>{
       '这里只能出售不需要处方的药品（OTC）。',
   'Só o dono da loja (ou quem vê o dinheiro) pode aderir.':
       '只有店主（或可以查看钱款的人）才能加入。',
+  'Só recolhes o pedido. Depois cobras {0} ao cliente e acertas com a Bora no fecho semanal.':
+      '只需取餐。之后向顾客收取 {0}，并在每周结算时与 Bora 结清。',
   'Takeaway · {0}':
       '自取 · {0}',
   'Talão de cozinha':

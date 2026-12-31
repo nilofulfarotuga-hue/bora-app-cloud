@@ -16,6 +16,7 @@ import 'package:bora_app/models/cart_item.dart';
 import 'package:bora_app/models/order_model.dart';
 import 'package:bora_app/services/notification_service.dart'
     show textosNotificacaoOferta;
+import 'package:bora_app/widgets/admin/admin_dinheiro_no_fecho_card.dart';
 import 'package:bora_app/widgets/driver_item_options.dart';
 import 'package:bora_app/widgets/partner/aviso_pagamento_estafeta.dart';
 import 'package:bora_app/widgets/payments/loja_pagamento.dart';
@@ -145,6 +146,42 @@ void main() {
               status: OrderStatus.delivered,
               pagoDeFacto: 13.80)),
           'Recebeste 13,80 € em mão do estafeta na recolha.');
+    });
+  });
+
+  // 30/12/2026: Churrasqueira do Mileu, pedido de7f254f. O dono não quer
+  // receber do estafeta; o servidor manda pagar_loja com 0 €.
+  group('R1b — loja que recebe da Bora no fecho semanal', () {
+    final naLoja =
+        _pedido(estado: 'pagar_loja', total: 12.60, cashTotalDue: 12.06);
+    final depois = _pedido(
+        estado: 'pagar_loja',
+        total: 12.60,
+        cashTotalDue: 12.06,
+        pagoDeFacto: 0,
+        status: OrderStatus.pickedUp);
+
+    test('na loja: não paga nada e sabe quanto cobra depois', () {
+      final c = FaixaDinheiroEstafeta.conteudo(naLoja)!;
+      expect(c.titulo, 'NÃO PAGAS NADA NA LOJA');
+      expect(c.sub, contains('cobras 12,06 € ao cliente'));
+      expect(linhaDinheiroEstafeta(naLoja),
+          'Não pagas na loja · Cobras 12,06 €');
+    });
+    test('no cliente: cobra o total', () {
+      expect(FaixaDinheiroEstafeta.conteudo(depois)!.titulo,
+          'COBRA 12,06 € AO CLIENTE');
+    });
+    test('a loja vê o mesmo aviso antes e depois da recolha', () {
+      for (final p in [naLoja, depois]) {
+        expect(AvisoPagamentoEstafeta.texto(p),
+            'O estafeta não te paga nada. A Bora paga-te no fecho semanal.');
+      }
+    });
+    test('painel: ligar e desligar não mexe nas outras lojas', () {
+      expect(AdminDinheiroNoFechoCard.comLoja(['b'], 'a', true), ['a', 'b']);
+      expect(AdminDinheiroNoFechoCard.comLoja(['a', 'b'], 'a', false), ['b']);
+      expect(AdminDinheiroNoFechoCard.comLoja(null, 'a', true), ['a']);
     });
   });
 

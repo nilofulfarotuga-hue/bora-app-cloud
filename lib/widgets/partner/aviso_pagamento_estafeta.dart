@@ -26,6 +26,11 @@ class AvisoPagamentoEstafeta extends StatelessWidget {
   static String? texto(OrderModel o) {
     switch (o.lojaPagamento) {
       case LojaPagamento.pagarLoja:
+        // 30/12/2026: loja que recebe tudo da Bora no fecho semanal.
+        if (o.lojaRecebeNoFecho) {
+          return 'O estafeta não te paga nada. A Bora paga-te no fecho semanal.'
+              .tr;
+        }
         final recolhido = o.status == OrderStatus.pickedUp ||
             o.status == OrderStatus.onTheWay ||
             o.status == OrderStatus.delivered;
@@ -50,7 +55,8 @@ class AvisoPagamentoEstafeta extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = texto(order);
     if (t == null) return const SizedBox.shrink();
-    final dinheiro = order.lojaPagamento == LojaPagamento.pagarLoja;
+    final dinheiro = order.lojaPagamento == LojaPagamento.pagarLoja &&
+        !order.lojaRecebeNoFecho;
     final cor = dinheiro ? AppColors.accent : AppColors.primary;
     return Container(
       key: const Key('aviso_pagamento_estafeta'),

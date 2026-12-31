@@ -11,6 +11,9 @@
 //   libertar → o pedido morreu antes de ser cobrado: cancela a reserva na Stripe. Custa zero, não há
 //              reembolso nem taxa. Se foi o SISTEMA a cancelar, a parte paga com saldo volta ao saldo
 //              (os cancelamentos do cliente e do admin já tratam do saldo eles próprios).
+//   Loja onde o ESTAFETA compra (31/12/2026, ordem do Danilo): só se cobra depois do talão e só o valor
+//   certo (orders.reserva_a_cobrar_cents, escrito por finalizar_talao_nao_parceiro).
+//   ensaio   → prova na Stripe da empresa em MODO DE TESTE (ensaio.ts); não toca em pedidos nem dinheiro.
 //   varrer   → ronda de 2 em 2 minutos: apanha o que o gatilho não conseguiu (rede, Stripe em baixo) e
 //              cobra as reservas quase a caducar.
 //
@@ -29,6 +32,7 @@ import { chamadaDeAdmin, chamadaDoServidor } from '../_shared/chaves.ts';
 import { secretKey } from '../_shared/keys.ts';
 import { chamarFuncao } from '../_shared/chamadas.ts';
 import { chaveSecreta, contaGravada } from '../_shared/stripe_contas.ts';
+import { ensaiarTalao } from './ensaio.ts';
 import { capturar, type Deps, libertar, varrer } from './logica.ts';
 
 const json = (b: unknown, s = 200) =>
@@ -55,6 +59,13 @@ Deno.serve(async (req: Request) => {
   };
   try {
     if (acao === 'varrer') return json({ ok: true, ...(await varrer(deps)) });
+    if (acao === 'ensaio') {
+      const r = await ensaiarTalao((Deno.env.get('STRIPE_TEST_SECRET_KEY_EMPRESA') ?? '').trim());
+      await admin.from('e2e_log').insert({
+        fluxo: 'reserva_cartao', passo: 'ensaio_talao', estado: r.ok ? 'ok' : 'erro', detalhe: JSON.stringify(r).slice(0, 1000), device: 'edge',
+      });
+      return json(r);
+    }
     if (!orderId) return json({ ok: false, error: 'order_id required' }, 400);
     if (acao === 'capturar') return json({ ok: true, ...(await capturar(deps, orderId, servidor ? 'gatilho' : 'admin')) });
     if (acao === 'libertar') return json({ ok: true, ...(await libertar(deps, orderId)) });

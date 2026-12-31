@@ -35,6 +35,7 @@
 
 import Stripe from 'https://esm.sh/stripe@14.21.0?target=deno';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+import { cobrarReservaAntesDeCancelar } from '../_shared/reserva_cartao.ts'; // v19
 import { getCancelFees, computeCancelFeeEur } from '../_shared/platform_settings.ts';
 import { corsHeaders } from '../_shared/cors.ts';
 import { lerPagoDoPedido, repartirReembolso, totalPago } from '../_shared/cobranca_stripe.ts';
@@ -144,6 +145,13 @@ Deno.serve(async (req) => {
   // volta pela fonte: Stripe até ao que a Stripe cobrou; carteira+tokens para a carteira.
   // duas contas: a Stripe da conta onde este pedido foi pago
   const { stripe, conta } = stripeDaLinha(order);
+  // v18 (b): o cartão só tem o valor reservado (por cobrar) — a Stripe não cobrou nada.
+  let soReservado = order.payment_status === 'authorized';
+  // v19 (31/12/2026): só se cobra depois do talão; cancelar com taxa enquanto o estafeta compra cobra antes.
+  if (soReservado && fee > 0 && order.payment_intent_id) {
+    try { if (await cobrarReservaAntesDeCancelar(admin, chaveSecreta(conta), order.id)) { soReservado = false; order.payment_status = 'paid'; } }
+    catch (e) { await libertar(); return json({ error: 'paid_unknown', details: String(e) }, 502); }
+  }
   let pago;
   try { pago = await lerPagoDoPedido(admin, chaveSecreta(conta), order.id); }
   catch (e) { await libertar(); return json({ error: 'paid_unknown', details: String(e) }, 502); }
@@ -162,8 +170,6 @@ Deno.serve(async (req) => {
   let walletResult: any = null;
   let stripeCents = 0;
   let carteiraCents = 0;
-  // v18 (b): o cartão só tem o valor reservado (por cobrar) — a Stripe não cobrou nada.
-  const soReservado = order.payment_status === 'authorized';
   // v18 (a): o destino aprovado fica no pedido antes do cancelamento (o aviso do banco lê-o).
   if (method !== 'none') {
     const { error: destErr } = await admin.from('orders')

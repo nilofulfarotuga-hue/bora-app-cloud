@@ -121,10 +121,44 @@ export async function libertar(d: Deps, orderId: string): Promise<Record<string,
   return { order_id: orderId, acao: r.acao, reservado_cents: r.reservadoCents, saldo_cents: saldoCents };
 }
 
+/**
+ * O talão fechou a contar cobrar menos, mas o cartão já tinha sido cobrado por inteiro (a ronda e o talão
+ * cruzaram-se): o que se cobrou a mais volta ao cartão, uma vez só (chave fixa por pagamento).
+ */
+async function devolverCobradoAMais(d: Deps, o: Pedido, recebidoCents: number): Promise<number> {
+  const certo = Math.max(0, Number(o.reserva_a_cobrar_cents ?? 0));
+  const amais = recebidoCents - certo;
+  if (certo <= 0 || amais <= 0) return 0;
+  const piId = String(o.payment_intent_id);
+  try {
+    await stripeChamar(d.chaveDoPedido(o), 'POST', '/v1/refunds',
+      { payment_intent: piId, amount: String(amais), 'metadata[order_id]': String(o.id), 'metadata[motivo]': 'acerto_do_talao' },
+      `acerto-talao-${piId}`);
+    return amais;
+  } catch (e) {
+    const erro = e instanceof Error ? e.message : String(e);
+    await alertar(d, 'order_refund_failed',
+      `Pedido #${curto(o.id)}: o cartão foi cobrado ${eur(amais)} € a mais do que o talão e a devolução falhou (${erro}). Devolver à mão.`,
+      String(o.id), { erro, cents: amais });
+    return 0;
+  }
+}
+
 /** A reserva caiu e não há dinheiro: o pedido não pode seguir. Cancela, devolve o saldo, avisa todos. */
 async function pedidoFicouSemPagamento(d: Deps, o: Pedido, erro: string | null) {
   const orderId = String(o.id);
   const agora = new Date().toISOString();
+  // 31/12/2026: com o talão fechado a compra já está feita e paga na loja. Cancelar deixava o cliente sem
+  // nada e a Bora com as compras: o pedido segue e o admin trata da cobrança.
+  if (o.is_purchase_finalized === true) {
+    if (!o.reserva_alertada_em) {
+      await d.admin.from('orders').update({ reserva_alertada_em: agora }).eq('id', orderId);
+      await alertar(d, 'reserva_cartao_falhou',
+        `🚨 Pedido #${curto(orderId)}: a compra está feita mas o cartão não deixou cobrar (${erro ?? '?'}). O pedido segue. Cobrar ${eur(Number(o.reserva_a_cobrar_cents ?? o.reserva_cents ?? 0))} € ao cliente de outra forma.`,
+        orderId, { erro, status: o.status, compra_feita: true });
+    }
+    return { cancelado: false, saldo_cents: 0 };
+  }
   const { data: cancelado, error } = await d.admin.from('orders').update({
     status: 'cancelled', cancel_reason: 'payment_capture_failed', cancellation_initiator: 'system', cancelled_at: agora,
   }).eq('id', orderId).not('status', 'in', '("delivered","cancelled","rejected")').select('id');
@@ -177,8 +211,9 @@ export async function capturar(d: Deps, orderId: string, motivo: string): Promis
       await registar(d, orderId, dev.ok ? 'ok' : 'erro', { acao: 'cobrado_em_pedido_morto', ...dev });
       return { order_id: orderId, acao: 'cobrado_em_pedido_morto', ...dev };
     }
-    await registar(d, orderId, 'ok', { acao: r.acao, cents: r.recebidoCents, motivo });
-    return { order_id: orderId, acao: r.acao, cents: r.recebidoCents };
+    const devolvido = depois ? await devolverCobradoAMais(d, depois, r.recebidoCents) : 0;
+    await registar(d, orderId, 'ok', { acao: r.acao, cents: r.recebidoCents, motivo, ...(devolvido > 0 ? { devolvido_cents: devolvido } : {}) });
+    return { order_id: orderId, acao: r.acao, cents: r.recebidoCents, ...(devolvido > 0 ? { devolvido_cents: devolvido } : {}) };
   }
 
   if (r.acao === 'falhou_definitivo') {
@@ -203,7 +238,7 @@ export async function capturar(d: Deps, orderId: string, motivo: string): Promis
 export async function varrer(d: Deps, agora = new Date()): Promise<Record<string, any>> {
   const config = await lerConfigReserva(d.admin);
   const { data, error } = await d.admin.from('orders')
-    .select('id, status, is_partner_store, service_type, reserva_expira_em, created_at')
+    .select('id, status, is_partner_store, service_type, is_purchase_finalized, reserva_expira_em, created_at')
     .or(FILTRO_RESERVA_POR_TRATAR)
     .gte('created_at', new Date(agora.getTime() - 10 * 86_400_000).toISOString())
     .order('created_at', { ascending: true }).limit(100);
@@ -213,7 +248,7 @@ export async function varrer(d: Deps, agora = new Date()): Promise<Record<string
   for (const o of (data ?? []) as Pedido[]) {
     try {
       if (pedidoMorreu(o)) feitos.push(await libertar(d, String(o.id)));
-      else if (pedidoAvancouParaCobrar(o)) feitos.push(await capturar(d, String(o.id), 'ronda: pedido avançou'));
+      else if (pedidoAvancouParaCobrar(o, config.cobraNoTalao)) feitos.push(await capturar(d, String(o.id), 'ronda: pedido avançou'));
       else if (reservaQuaseACaducar(o, config, agora)) feitos.push(await capturar(d, String(o.id), 'ronda: reserva quase a caducar'));
       else a_espera++;
     } catch (e) {

@@ -14,12 +14,12 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   group('PesoVariavelEstafetaService', () {
-    test('intervalo igual ao do servidor (±30 %, CEIL/FLOOR)', () {
-      // Banana 4 un. no pedido 11926093: previsto 1,12 → 0,79..1,45.
-      expect(PesoVariavelEstafetaService.intervalo(112), (79, 145));
-      // Frango previsto 4,75 € → aceite até 6,17 € (6,50 € é recusado).
-      expect(PesoVariavelEstafetaService.intervalo(475), (333, 617));
-      expect(PesoVariavelEstafetaService.intervalo(100), (70, 130));
+    test('intervalo igual ao do servidor (±40 %, CEIL/FLOOR)', () {
+      // Banana 4 un. no pedido 11926093: previsto 1,12 → 0,68..1,56.
+      expect(PesoVariavelEstafetaService.intervalo(112), (68, 156));
+      // Frango previsto 4,75 € → aceite até 6,65 € (7,00 € é recusado).
+      expect(PesoVariavelEstafetaService.intervalo(475), (285, 665));
+      expect(PesoVariavelEstafetaService.intervalo(100), (60, 140));
     });
 
     test('euros em PT-PT', () {
@@ -128,7 +128,7 @@ void main() {
       expect(find.text('Quanto custou na etiqueta da balança?'), findsOneWidget);
       expect(find.byKey(const Key('peso_intervalo')), findsOneWidget);
       expect(find.textContaining('Previsto: 7,14 €'), findsOneWidget);
-      expect(find.textContaining('aceite de 5,00 € a 9,28 €'), findsOneWidget);
+      expect(find.textContaining('aceite de 4,29 € a 9,99 €'), findsOneWidget);
 
       await tester.enterText(find.byKey(const Key('peso_campo')), '9,06');
       await tester.tap(find.byKey(const Key('peso_confirmar')));

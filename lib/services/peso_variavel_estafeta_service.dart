@@ -4,7 +4,7 @@
 // não-parceiros os produtos ao quilo (`products.variable_weight`) mudam de
 // preço na balança. O estafeta toca no preço da linha e escreve o TOTAL da
 // etiqueta dessa linha (ex.: as 4 bananas juntas). O servidor
-// (`estafeta_ajustar_peso`) recusa fora do limite (±30 %), calcula o preço novo
+// (`estafeta_ajustar_peso`) recusa fora do limite (±40 % desde 31/12/2026; era 30), calcula o preço novo
 // ao cliente com a mesma margem, grava em `order_weight_adjustments` e avisa o
 // cliente. O talão (`finalizar_talao_nao_parceiro`) aplica a diferença
 // sozinho. A app não escreve nenhuma coluna financeira.
@@ -106,7 +106,7 @@ class PesoVariavelEstafetaService {
   /// Limite que a folha mostra antes do primeiro envio. Quem manda é o
   /// servidor (`weight_adjust_max_pct`); se recusar, a folha passa a mostrar o
   /// intervalo que ele devolveu.
-  static const int limitePctPrevisto = 30;
+  static const int limitePctPrevisto = 40;
 
   /// Intervalo aceite (mínimo, máximo) em cêntimos, com a mesma conta do
   /// servidor (CEIL do mínimo, FLOOR do máximo), sem vírgula flutuante.

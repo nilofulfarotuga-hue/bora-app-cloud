@@ -130,7 +130,9 @@ class _ErrandFormScreenState extends State<ErrandFormScreen> {
   // compra (estafeta adiantou o dinheiro sem o app saber).
   bool _purchaseAnswered = false;
   bool _homeStop = false;
-  String _homeStopReason = 'cartao'; // receita | cartao | dinheiro | outro
+  // 31/12/2026 (ordem do Danilo): o estafeta NUNCA leva o cartão do cliente —
+  // 'cartao' saiu das opções. Quem paga com cartão escolhe "Sim, há compra".
+  String _homeStopReason = 'outro'; // receita | dinheiro | outro
   String _speed = 'normal'; // normal | express
 
   /// 31/12/2026: o cliente tocou em "Agendar" (só no Normal). Sem hora
@@ -202,7 +204,10 @@ class _ErrandFormScreenState extends State<ErrandFormScreen> {
       }
       _speed = p.speed;
       _homeStop = p.homeStop;
-      if (p.homeStopReason != null) _homeStopReason = p.homeStopReason!;
+      // Pedidos antigos podem trazer 'cartao': já não existe.
+      if (p.homeStopReason != null && p.homeStopReason != 'cartao') {
+        _homeStopReason = p.homeStopReason!;
+      }
     }
     WidgetsBinding.instance
         .addPostFrameCallback((_) => _preencherMoradaSozinho());
@@ -1062,6 +1067,13 @@ class _StepWhat extends StatelessWidget {
           'Ex.: comprar algo na loja — o estafeta adianta e tu pagas o talão.'.tr,
           style: TextStyle(fontSize: 12, color: context.tema.textoSecundario),
         ),
+        const SizedBox(height: 4),
+        Text(
+          'Se for preciso pagar alguma coisa (ex.: botija de gás), escolhe Sim e pagas na app. O estafeta nunca leva o teu cartão.'
+              .tr,
+          key: const ValueKey('favor-nunca-leva-cartao'),
+          style: TextStyle(fontSize: 12, color: context.tema.textoSecundario),
+        ),
         const SizedBox(height: 8),
         Wrap(
           spacing: 8,
@@ -1245,7 +1257,7 @@ class _StepWhere extends StatelessWidget {
               : 'Precisas que eu passe primeiro em tua casa?'),
           subtitle: Text(forced
               ? 'Como a compra é mais de €40, passo em tua casa para levantar o dinheiro. +€2.'.tr
-              : '(buscar receita, cartão ou dinheiro) — +€2'),
+              : '(buscar receita, dinheiro ou outra coisa) — +€2'),
           value: homeStop,
           onChanged: forced ? null : onHomeStopChanged,
         ),
@@ -1268,7 +1280,7 @@ class _StepWhere extends StatelessWidget {
           const SizedBox(height: 4),
           Wrap(
             spacing: 8,
-            children: const ['receita', 'cartao', 'dinheiro', 'outro']
+            children: const ['receita', 'dinheiro', 'outro']
                 .map((r) => ChoiceChip(
                       label: Text(_reasonLabel(r)),
                       selected: homeStopReason == r,
@@ -1315,8 +1327,6 @@ class _StepWhere extends StatelessWidget {
     switch (r) {
       case 'receita':
         return 'Receita médica'.tr;
-      case 'cartao':
-        return 'Cartão';
       case 'dinheiro':
         return 'Dinheiro'.tr;
       default:

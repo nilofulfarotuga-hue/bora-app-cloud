@@ -17,18 +17,19 @@ class DriverCapacityService {
   /// Rules:
   /// - Driver must be online.
   /// - Up to [maxBatchOrders] concurrent orders allowed.
+  /// - A Favor (errand) can ride along with normal orders; never two Favores.
   /// - Dispatch engine (server) decides assignment via FIFO ≤ 200 m + distance.
   bool canAssignOrder(DriverModel driver, OrderModel order) {
     if (!driver.isOnline) return false;
     final assignments = driver.activeAssignments;
     if (assignments.isEmpty) return true;
     if (assignments.length >= maxBatchOrders) return false;
-    // FAVORES — não-batchable (estafeta tem de estar livre, mesma regra de
-    // logística). Cobre pedidos com paragens múltiplas e compras adiantadas.
-    if (order.serviceType == OrderServiceType.errand) return false;
-    // Mesma regra: errand existente bloqueia novos assignments.
-    if (assignments
-        .any((a) => a.serviceType == OrderServiceType.errand)) {
+    // [31/12/2026] Igual ao servidor desde 14/12 (ordem do Danilo): um Favor
+    // junta-se a pedidos normais, nos dois sentidos. Só nunca 2 Favores
+    // juntos. A regra antiga (Favor bloqueia tudo) ficou aqui esquecida: a
+    // oferta tocava e o botão Aceitar falhava sem chegar a chamar o servidor.
+    if (order.serviceType == OrderServiceType.errand &&
+        assignments.any((a) => a.serviceType == OrderServiceType.errand)) {
       return false;
     }
     return true;

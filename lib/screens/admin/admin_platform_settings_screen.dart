@@ -184,7 +184,7 @@ class _AdminPlatformSettingsScreenState extends State<AdminPlatformSettingsScree
             'nos produtos ao quilo e o cliente paga o valor final, com a mesma margem do produto '
             '(ligado/desligado). Lista em Operação do dia → Ajustes de peso.',
     'weight_adjust_max_pct':
-        'Peso variável: diferença máxima aceite por produto, para cima ou para baixo (0.30 = 30%). '
+        'Peso variável: diferença máxima aceite por produto, para cima ou para baixo (0.40 = 40%). '
             'Fora disto a app do estafeta não aceita: pesa outra vez ou marca "Não há".',
     'weight_adjust_card_charge_enabled':
         'Cobrar a diferença no cartão guardado (DESLIGADO de propósito — ligar só com ordem do Danilo). '

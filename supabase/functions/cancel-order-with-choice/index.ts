@@ -24,6 +24,7 @@
 
 import Stripe from 'https://esm.sh/stripe@14.21.0?target=deno';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+import { cobrarReservaAntesDeCancelar } from '../_shared/reserva_cartao.ts'; // v22
 import { getCancelFees, computeCancelFeeEur } from '../_shared/platform_settings.ts';
 import { corsHeaders } from '../_shared/cors.ts';
 import { lerPagoDoPedido, repartirReembolso, totalPago } from '../_shared/cobranca_stripe.ts';
@@ -117,7 +118,7 @@ Deno.serve(async (req) => {
   }
 
   // v21 (b): o cartão só tem o valor reservado (por cobrar)? Então a Stripe não cobrou nada.
-  const soReservado = order.payment_status === 'authorized';
+  let soReservado = order.payment_status === 'authorized';
   // v21 (a): a escolha fica no pedido antes do cancelamento (o aviso do banco lê-a). É só uma
   // etiqueta: falhar a gravá-la nunca trava o cancelamento.
   if (order.payment_method !== 'cash') {
@@ -153,6 +154,11 @@ Deno.serve(async (req) => {
   // v18 (ronda 04/10 A.1): stripe_charge_cents vem da Stripe quando está a 0 (lerPagoDoPedido).
   // duas contas: a Stripe da conta onde este pedido foi pago
   const { stripe, conta } = stripeDaLinha(order);
+  // v22 (31/12/2026): só se cobra depois do talão; cancelar com taxa enquanto o estafeta compra cobra antes.
+  if (soReservado && fee > 0 && order.payment_intent_id) {
+    try { if (await cobrarReservaAntesDeCancelar(admin, chaveSecreta(conta), orderId)) soReservado = false; }
+    catch (e) { await libertar(); return json({ error: 'paid_unknown', details: String(e) }, 502); }
+  }
   let pago;
   try { pago = await lerPagoDoPedido(admin, chaveSecreta(conta), orderId); }
   catch (e) { await libertar(); return json({ error: 'paid_unknown', details: String(e) }, 502); }

@@ -23,9 +23,10 @@ function ligarStripeFalsa(pis: Record<string, Pi>): StripeFalsa {
     const resposta = (status: number, corpo: unknown) =>
       Promise.resolve(new Response(JSON.stringify(corpo), { status, headers: { 'Content-Type': 'application/json' } }));
     if (partes[2] === 'refunds') {
-      const pi = s.pis[new URLSearchParams(String(init?.body ?? '')).get('payment_intent') ?? ''];
-      s.chamadas.push(`POST refunds/${pi?.id}`);
-      return resposta(200, { id: 're_1', amount: pi?.amount_received ?? 0 });
+      const campos = new URLSearchParams(String(init?.body ?? ''));
+      const pi = s.pis[campos.get('payment_intent') ?? ''];
+      s.chamadas.push(`POST refunds/${pi?.id}${campos.get('amount') ? ':' + campos.get('amount') : ''}`);
+      return resposta(200, { id: 're_1', amount: Number(campos.get('amount') ?? pi?.amount_received ?? 0) });
     }
     const id = decodeURIComponent(partes[3] ?? '');
     const acao = partes[4] ?? '';
@@ -36,7 +37,8 @@ function ligarStripeFalsa(pis: Record<string, Pi>): StripeFalsa {
     if (acao === 'capture') {
       if (s.capturaEmBaixo) return Promise.reject(new Error('rede em baixo'));
       if (pi.status !== 'requires_capture') return resposta(400, { error: { message: 'not capturable' } });
-      pi.status = 'succeeded'; pi.amount_received = pi.amount_capturable; pi.amount_capturable = 0;
+      const quanto = new URLSearchParams(String(init?.body ?? '')).get('amount_to_capture');
+      pi.status = 'succeeded'; pi.amount_received = quanto ? Number(quanto) : pi.amount_capturable; pi.amount_capturable = 0;
       return resposta(200, pi);
     }
     if (acao === 'cancel') {
@@ -211,12 +213,46 @@ Deno.test('cobrado no instante do cancelamento pelo SISTEMA: devolve tudo ao car
     ['refunded', 'stripe', 23.1], 'gravado');
 });
 
+// ── 31/12/2026: a loja onde o estafeta compra só cobra depois do talão ──────
+Deno.test('talão mais barato: cobra só o valor certo e a Stripe solta o resto, sem reembolso', async () => {
+  const s = ligarStripeFalsa({ pi_1: reservado() });
+  const m = mundo([pedido({ status: 'onTheWay', is_purchase_finalized: true, reserva_a_cobrar_cents: 2033 })]);
+  const r = await capturar(m.deps, 'ped1', 'gatilho');
+  igual([r.acao, r.cents, r.devolvido_cents], ['capturada', 2033, undefined], 'resultado');
+  igual([m.tabelas.orders[0].payment_status, m.tabelas.orders[0].stripe_charge_cents], ['paid', 2033], 'pedido pago pelo valor certo');
+  igual(s.chamadas.some((c) => c.includes('refunds')), false, 'nenhum reembolso');
+  igual(m.saldo(), [], 'nada no saldo');
+});
+
+Deno.test('a ronda e o talão cruzaram-se e cobrou-se tudo: o que foi a mais volta ao cartão', async () => {
+  const s = ligarStripeFalsa({ pi_1: { ...reservado(), status: 'succeeded', amount_capturable: 0, amount_received: 2310 } });
+  const m = mundo([pedido({ status: 'onTheWay', is_purchase_finalized: true, reserva_a_cobrar_cents: 2033 })]);
+  const r = await capturar(m.deps, 'ped1', 'gatilho');
+  igual([r.acao, r.devolvido_cents], ['ja_capturada', 277], 'resultado');
+  igual(s.chamadas.filter((c) => c.includes('refunds')), ['POST refunds/pi_1:277'], 'um reembolso, só da diferença');
+});
+
+Deno.test('compra feita e o cartão não deixa cobrar: o pedido NÃO se cancela, o admin é avisado uma vez', async () => {
+  ligarStripeFalsa({ pi_1: { ...reservado(), status: 'canceled', amount_capturable: 0 } });
+  const m = mundo([pedido({ status: 'onTheWay', is_purchase_finalized: true, reserva_a_cobrar_cents: 2033 })]);
+  igual((await capturar(m.deps, 'ped1', 'gatilho')).cancelado, false, 'não cancela');
+  igual([m.tabelas.orders[0].status, m.alertas(), m.avisos.length], ['onTheWay', ['reserva_cartao_falhou'], 0], 'segue, com alerta');
+});
+
+Deno.test('a ronda não cobra enquanto o estafeta compra; com o interruptor desligado cobra como antes', async () => {
+  const s = ligarStripeFalsa({ pi_1: reservado() });
+  igual((await varrer(mundo([pedido()]).deps)).a_espera, 1, 'à espera do talão');
+  igual(s.pis.pi_1.status, 'requires_capture', 'por cobrar');
+  await varrer(mundo([pedido()], [{ key: 'cartao_reserva_cobra_no_talao', value: false }]).deps);
+  igual(s.pis.pi_1.status, 'succeeded', 'desligado = quando o estafeta aceita');
+});
+
 Deno.test('a ronda: liberta os mortos, cobra os que avançaram e os quase a caducar, deixa os outros à espera', async () => {
   const agora = new Date('2026-12-04T12:00:00Z');
   const s = ligarStripeFalsa({ pi_a: reservado('pi_a'), pi_b: reservado('pi_b'), pi_c: reservado('pi_c'), pi_d: reservado('pi_d') });
   const m = mundo([
     pedido({ id: 'a', payment_intent_id: 'pi_a', status: 'cancelled', cancellation_initiator: 'client', created_at: '2026-12-04T10:00:00Z' }),
-    pedido({ id: 'b', payment_intent_id: 'pi_b', status: 'driverAccepted', created_at: '2026-12-04T10:05:00Z' }),
+    pedido({ id: 'b', payment_intent_id: 'pi_b', status: 'driverAccepted', is_purchase_finalized: true, created_at: '2026-12-04T10:05:00Z' }),
     pedido({ id: 'c', payment_intent_id: 'pi_c', status: 'callingDriver', created_at: '2026-12-04T11:00:00Z', reserva_expira_em: '2026-12-09T11:00:00Z' }),
     pedido({ id: 'd', payment_intent_id: 'pi_d', status: 'callingDriver', created_at: '2026-11-30T05:00:00Z', reserva_expira_em: '2026-12-04T20:00:00Z' }),
     pedido({ id: 'e', payment_intent_id: 'pi_e', status: 'driverAccepted', payment_status: 'paid', reserva_cents: null, created_at: '2026-12-04T11:30:00Z' }),

@@ -56,7 +56,7 @@ import { secretKey } from '../_shared/keys.ts'
 import { chamarFuncao } from '../_shared/chamadas.ts'; // v32 (a)
 import { devolverGorjetasDoPedido } from '../_shared/gorjeta_devolver.ts'; // v32 (b) (gorjetas 30/10)
 import { type ContaStripe, chaveSecreta, stripeDaLinha } from '../_shared/stripe_contas.ts'; // v33
-import { libertarReservaDoPedido, PAGAMENTO_RESERVADO } from '../_shared/reserva_cartao.ts'; // v35 (b)
+import { cobrarReservaAntesDeCancelar, libertarReservaDoPedido, PAGAMENTO_RESERVADO } from '../_shared/reserva_cartao.ts'; // v35 (b)
 
 const jsonResponse = (body: any, status = 200) =>
   new Response(JSON.stringify(body), {
@@ -167,6 +167,18 @@ Deno.serve(async (req: Request) => {
     const r = await cancelarMbwayPendente(stripe! as unknown as StripePiLike, order.payment_intent_id);
     if (r === 'pago') return jsonResponse({ ok: false, error: 'already_paid', order_id: orderId }, 409);
     if (r === 'falhou') console.error('[client-cancel] PI MB WAY nao cancelado; o webhook fica de rede', orderId);
+  }
+
+  // v36 (31/12/2026, ordem do Danilo "só cobrar depois do talão"): o cartão continua só reservado enquanto o
+  // estafeta compra. Se o cliente cancela nessa altura há taxa: cobra-se antes, e o reembolso menos a taxa
+  // segue como sempre. Stripe em baixo: pára ANTES do claim (nada mudou).
+  if (order.payment_status === PAGAMENTO_RESERVADO && order.payment_intent_id && order.assigned_driver_id && feeEur > 0) {
+    try {
+      if (await cobrarReservaAntesDeCancelar(admin, chaveConta, orderId)) order.payment_status = 'paid';
+    } catch (e) {
+      console.error('[client-cancel] reserva não cobrada antes de cancelar:', e);
+      return jsonResponse({ error: 'payment_read_failed', retry: true }, 503);
+    }
   }
 
   // v29 (ronda 04/10 A.2) — o pago por fonte. Se stripe_charge_cents estiver a 0 e houver PI,

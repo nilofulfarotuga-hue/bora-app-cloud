@@ -25,6 +25,7 @@ import '../services/complemento_morada.dart';
 import '../services/fatura_nif_service.dart';
 import '../services/substituicao_service.dart';
 import '../services/presente_service.dart';
+import '../widgets/aviso_cartao_reservado.dart';
 import '../widgets/presente_pedido.dart';
 import '../widgets/substituicao_seletor.dart';
 import '../services/interruptores_app.dart';
@@ -774,6 +775,13 @@ class _PaymentMethodScreenState extends State<PaymentMethodScreen>
                 // quem ainda nao tem nenhum. O widget esconde-se sozinho.
                 if (_selectedMethod == PaymentMethod.card)
                   const CardMandateNotice(),
+                // 31/12/2026: o estafeta compra → o cartão só é cobrado depois.
+                if (_selectedMethod == PaymentMethod.card &&
+                    !cartStore.isTakeaway &&
+                    estafetaCompra(
+                        lojaParceira: cartStore.isPartnerStore,
+                        servico: cartStore.serviceType))
+                  const AvisoCobraDepoisDaCompra(),
                 if (_selectedMethod == PaymentMethod.mbway) ...[
                   const SizedBox(height: 12),
                   Container(

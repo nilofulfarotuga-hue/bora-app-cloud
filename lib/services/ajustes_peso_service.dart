@@ -186,6 +186,22 @@ class AjustesPesoService {
     }
   }
 
+  /// 31/12/2026: nas lojas onde o estafeta compra, o cartão só é cobrado depois
+  /// do talão? Precisa dos dois interruptores. Erro = false: não se promete.
+  Future<bool> cobraDepoisDoTalao() async {
+    Future<bool> ligado(String chave) async {
+      final v = await _sb.rpc('get_setting', params: {'p_key': chave});
+      return v == true || v == 'true';
+    }
+
+    try {
+      return await ligado('cartao_reserva_ligado') &&
+          await ligado('cartao_reserva_cobra_no_talao');
+    } catch (_) {
+      return false;
+    }
+  }
+
   /// Converte o que vem do banco numa lista; ignora o que não for um mapa.
   static List<AjustePeso> deLinhas(Object? rows) {
     if (rows is! List) return const <AjustePeso>[];

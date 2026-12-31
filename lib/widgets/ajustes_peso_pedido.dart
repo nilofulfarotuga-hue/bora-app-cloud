@@ -25,6 +25,7 @@ class AjustesPesoPedido extends StatefulWidget {
     required this.status,
     this.margem = const EdgeInsets.only(bottom: Spacing.md),
     this.metodoPagamento,
+    this.soReservado = false,
   });
 
   final String orderId;
@@ -35,6 +36,9 @@ class AjustesPesoPedido extends StatefulWidget {
 
   /// Como o pedido é pago — decide a frase por baixo da diferença (P2).
   final PaymentMethod? metodoPagamento;
+
+  /// O cartão só tem o valor reservado: cobra-se depois do talão (31/12/2026).
+  final bool soReservado;
 
   @override
   State<AjustesPesoPedido> createState() => _AjustesPesoPedidoState();
@@ -88,6 +92,7 @@ class _AjustesPesoPedidoState extends State<AjustesPesoPedido> {
 
   @override
   Widget build(BuildContext context) => AjustesPesoLista(
+        soReservado: widget.soReservado,
         ajustes: _ajustes,
         margem: widget.margem,
         metodoPagamento: widget.metodoPagamento,
@@ -110,6 +115,7 @@ class AjustesPesoLista extends StatelessWidget {
     required this.ajustes,
     this.margem = EdgeInsets.zero,
     this.metodoPagamento,
+    this.soReservado = false,
     this.cobraCartao = false,
   });
 
@@ -118,6 +124,9 @@ class AjustesPesoLista extends StatelessWidget {
 
   /// Do pedido. Sem ele, usa o `payment_method` gravado na linha do ajuste.
   final PaymentMethod? metodoPagamento;
+
+  /// O cartão só tem o valor reservado: cobra-se depois do talão (31/12/2026).
+  final bool soReservado;
 
   /// `weight_adjust_card_charge_enabled` (02/11/2026, zerar B3): o fecho do
   /// talão cobra a diferença a mais no cartão.
@@ -146,7 +155,7 @@ class AjustesPesoLista extends StatelessWidget {
   /// `settled_via` das linhas: 'cartao_cobrado' (cobrado), 'cartao_pendente'
   /// (a cobrar), 'bora_assume' (não deu: a Bora paga). MB Way nunca é cobrado.
   static String? fraseDoPagamento(PaymentMethod? metodo, int deltaCents,
-      {String? acerto, bool cobraCartao = false}) {
+      {String? acerto, bool cobraCartao = false, bool soReservado = false}) {
     if (metodo == null) return null;
     if (metodo == PaymentMethod.cash) {
       return 'Pagas o valor final ao estafeta na entrega.'.tr;
@@ -165,6 +174,10 @@ class AjustesPesoLista extends StatelessWidget {
           .tr;
     }
     if (deltaCents < 0) {
+      // 31/12/2026: cartão cobrado só depois do talão → paga logo o valor certo.
+      if (acerto == 'cartao_a_menos' || (acerto == null && soReservado)) {
+        return 'Saiu mais barato: só te cobramos o valor final.'.tr;
+      }
       return 'Saiu mais barato: a diferença vai para a tua carteira Bora no fim.'
           .tr;
     }
@@ -198,7 +211,7 @@ class AjustesPesoLista extends StatelessWidget {
         .map((a) => a.settledVia?.trim() ?? '')
         .where((v) => v.isNotEmpty)
         .toSet();
-    for (final v in const ['cartao_cobrado', 'cartao_pendente', 'bora_assume']) {
+    for (final v in const ['cartao_cobrado', 'cartao_pendente', 'cartao_a_menos', 'bora_assume']) {
       if (vias.contains(v)) return v;
     }
     return vias.isEmpty ? null : vias.first;
@@ -212,7 +225,7 @@ class AjustesPesoLista extends StatelessWidget {
     final diferenca = AjustesPesoService.somaDiferencaCents(mudados);
     final frase = fraseDoPagamento(
         metodoPagamento ?? _metodoDasLinhas(mudados), diferenca,
-        acerto: _acertoDasLinhas(mudados), cobraCartao: cobraCartao);
+        acerto: _acertoDasLinhas(mudados), cobraCartao: cobraCartao, soReservado: soReservado);
     return Padding(
       padding: margem,
       child: Container(

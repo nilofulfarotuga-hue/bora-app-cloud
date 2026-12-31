@@ -158,6 +158,7 @@ class OrderDetailsScreen extends StatelessWidget {
             status: liveOrder.status,
             margem: const EdgeInsets.only(top: 16),
             metodoPagamento: liveOrder.paymentMethod,
+            soReservado: liveOrder.cartaoSoReservado,
           ),
           // ── Conta final da compra (07/12/2026): faltas, substituições,
           // acrescentados, peso e sacos numa só conta. Sem conta não desenha nada.

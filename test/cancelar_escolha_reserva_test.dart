@@ -83,9 +83,14 @@ void main() {
         (tester) async {
       Future<void> mostra(OrderModel o) => tester.pumpWidget(
           MaterialApp(home: Scaffold(body: AvisoCartaoReservado(order: o))));
-      await mostra(OrderModel.fromSupabase(_pedido(pagamento: 'authorized')));
+      await mostra(OrderModel.fromSupabase(
+          {..._pedido(pagamento: 'authorized'), 'is_partner_store': true}));
       expect(find.byKey(const Key('aviso_cartao_reservado')), findsOneWidget);
       expect(find.textContaining('se cancelares antes, não pagas nada'), findsOneWidget);
+      // 31/12/2026: onde o estafeta compra, só se cobra depois do talão
+      await mostra(OrderModel.fromSupabase(
+          {..._pedido(pagamento: 'authorized'), 'is_partner_store': false}));
+      expect(find.textContaining('Só cobramos depois da compra feita'), findsOneWidget);
       await mostra(OrderModel.fromSupabase(_pedido()));
       expect(find.byKey(const Key('aviso_cartao_reservado')), findsNothing);
       await mostra(OrderModel.fromSupabase(_pedido(pagamento: 'authorized', estado: 'cancelled')));

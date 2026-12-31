@@ -933,7 +933,8 @@ class _BottomCardState extends State<_BottomCard> {
                 AjustesPesoPedido(
                     orderId: order.id,
                     status: order.status,
-                    metodoPagamento: order.paymentMethod),
+                    metodoPagamento: order.paymentMethod,
+                    soReservado: order.cartaoSoReservado),
                 // ── Conta final da compra (07/12/2026) ─────────────────
                 AcertoCompraPedido(orderId: order.id, status: order.status),
                 // ── NIF que não ficou na fatura: "Tentar de novo" ────────

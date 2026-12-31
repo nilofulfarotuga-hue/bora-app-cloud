@@ -95,9 +95,11 @@ class AcertoCompraLista extends StatelessWidget {
   }
 
   /// Nome da linha da conta, já no idioma ativo.
-  static String rotulo(String tipo) {
+  static String rotulo(String tipo, {String? via}) {
     switch (tipo) {
       case 'falta':
+        // cartão cobrado só depois do talão: não houve devolução, não se cobrou
+        if (via == 'cartao_a_menos') return 'Não havia — não pagas'.tr;
         return 'Não havia — devolvido'.tr;
       case 'substituido':
         return 'Substituído'.tr;
@@ -116,6 +118,9 @@ class AcertoCompraLista extends StatelessWidget {
     switch (via) {
       case 'carteira':
         return 'Devolvido ao saldo: {0}'.trArgs([eurCents(liquido.abs())]);
+      case 'cartao_a_menos':
+        return 'Cobrado a menos no cartão: {0}'
+            .trArgs([eurCents(liquido.abs())]);
       case 'cartao_cobrado':
         return 'Cobrado a mais no cartão: {0}'.trArgs([eurCents(liquido)]);
       case 'cartao_pendente':
@@ -165,7 +170,7 @@ class AcertoCompraLista extends StatelessWidget {
           Text('Conta final da compra'.tr, style: negrito),
           const SizedBox(height: 6),
           for (final l in linhas)
-            linha('${rotulo('${l['tipo']}')} · ${l['nome'] ?? ''}',
+            linha('${rotulo('${l['tipo']}', via: '${a['acerto_via']}')} · ${l['nome'] ?? ''}',
                 comSinal(_int(l['cents']))),
           const Divider(height: 16),
           if (total != null) linha('Total final'.tr, eurCents(_int(total)), st: negrito),

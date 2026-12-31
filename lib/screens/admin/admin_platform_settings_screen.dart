@@ -667,6 +667,8 @@ class _AdminPlatformSettingsScreenState extends State<AdminPlatformSettingsScree
     const chaves = {
       'non_partner_service_fee_cents',
       'non_partner_service_fee_strikethrough_cents',
+      // 31/12/2026: taxa própria dos mercados sem contrato.
+      'market_service_fee_cents',
     };
     if (!chaves.contains(key)) return null;
     if (valor is! num || valor != valor.roundToDouble()) {

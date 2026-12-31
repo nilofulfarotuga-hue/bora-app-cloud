@@ -868,7 +868,7 @@ class CartStore extends ChangeNotifier {
     if (!_ehPedidoNaoParceiro) return null;
     final doServidor = (_quoteCache?['service_fee'] as num?)?.toDouble();
     if (doServidor != null) return doServidor;
-    return RemoteFeesService.taxaServicoNaoParceiroEur;
+    return RemoteFeesService.taxaEurDaLoja(_vendorRestaurantId);
   }
 
   /// O valor antigo a mostrar riscado ao lado da taxa. `null` = sem risco.
@@ -879,7 +879,7 @@ class CartStore extends ChangeNotifier {
   double? get taxaServicoRiscada {
     final atual = taxaServicoNaoParceiro;
     if (atual == null) return null;
-    final risco = RemoteFeesService.taxaServicoNaoParceiroRiscadaEur;
+    final risco = RemoteFeesService.riscadaEurDaLoja(_vendorRestaurantId);
     if (risco == null || risco <= atual) return null;
     return risco;
   }

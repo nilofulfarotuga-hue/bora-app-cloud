@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'definicoes_publicas.dart';
+import 'small_order_fee.dart';
 
 /// TAXA DE SERVIÇO DAS LOJAS SEM CONTRATO (2026-09-08).
 ///
@@ -64,6 +65,10 @@ class RemoteFeesService {
   static const String kAtual = 'non_partner_service_fee_cents';
   static const String kRisco = 'non_partner_service_fee_strikethrough_cents';
 
+  /// Taxa só dos mercados sem contrato (31/12/2026, ordem do Danilo: 1,69 €).
+  /// Vazia no servidor = os mercados usam a [kAtual].
+  static const String kMercado = 'market_service_fee_cents';
+
   /// Valores de recurso — iguais ao que está no servidor a 2026-09-08.
   static const int fallbackAtualCents = 99;
   static const int fallbackRiscoCents = 250;
@@ -72,6 +77,7 @@ class RemoteFeesService {
     atualCents: fallbackAtualCents,
     riscoCents: fallbackRiscoCents,
   );
+  static int? _mercadoCents;
   static bool _carregado = false;
 
   /// A taxa em vigor (lida do servidor, ou a de recurso).
@@ -83,6 +89,28 @@ class RemoteFeesService {
   /// Atalho: o valor riscado em euros, ou `null` quando não há risco.
   static double? get taxaServicoNaoParceiroRiscadaEur => _taxa.riscoEur;
 
+  /// A taxa desta loja, em euros: a dos mercados quando [mercado], senão a
+  /// geral. É só o que se mostra antes do quote; quem cobra é o servidor.
+  static double taxaEur({required bool mercado}) =>
+      mercado && _mercadoCents != null ? _mercadoCents! / 100 : _taxa.atualEur;
+
+  /// O valor a riscar nesta loja. Mercado com taxa própria não risca nada: a
+  /// taxa subiu, não desceu.
+  static double? riscadaEur({required bool mercado}) =>
+      mercado && _mercadoCents != null ? null : _taxa.riscoEur;
+
+  /// O mesmo que [taxaEur], pelo id da loja do carrinho.
+  static double taxaEurDaLoja(String? restaurantId) =>
+      taxaEur(mercado: SmallOrderFeeService.ehMercadoNaoParceiro(restaurantId));
+
+  /// O mesmo que [riscadaEur], pelo id da loja do carrinho.
+  static double? riscadaEurDaLoja(String? restaurantId) => riscadaEur(
+      mercado: SmallOrderFeeService.ehMercadoNaoParceiro(restaurantId));
+
+  /// Só para testes: a taxa dos mercados (`null` = sem taxa própria).
+  @visibleForTesting
+  static void definirMercadoParaTeste(int? cents) => _mercadoCents = cents;
+
   /// `true` quando os valores vieram mesmo do servidor. Só para diagnóstico.
   static bool get carregadoDoServidor => _carregado;
 
@@ -92,7 +120,8 @@ class RemoteFeesService {
     try {
       // 26/10: sem sessão lê-se pela get_setting (aberta a anon) — o
       // visitante vê o valor real, não o de recurso.
-      final valores = await lerDefinicoesPublicas(const [kAtual, kRisco]);
+      final valores = await lerDefinicoesPublicas(
+          const [kAtual, kRisco, kMercado]);
       if (valores.isEmpty) {
         // Sem sessão (RLS) ou chaves apagadas — não se marca como carregado
         // para se tentar outra vez depois de entrar.
@@ -105,6 +134,10 @@ class RemoteFeesService {
         atualCents: _comoCents(valores[kAtual], fallbackAtualCents),
         riscoCents: _comoCents(valores[kRisco], 0),
       );
+      final mercado = valores[kMercado];
+      _mercadoCents = mercado == null
+          ? null
+          : _comoCents(mercado, _taxa.atualCents);
       _carregado = true;
       debugPrint('[RemoteFees] taxa não-parceiro: ${_taxa.atualCents}c '
           '(riscado ${_taxa.riscoCents}c)');

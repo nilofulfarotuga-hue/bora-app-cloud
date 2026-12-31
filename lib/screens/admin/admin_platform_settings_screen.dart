@@ -1238,6 +1238,7 @@ const Set<String> kChavesDinheiroSemMarca = <String>{
   // Reserva no cartão (30/11/2026): ligar muda QUANDO o cartão do cliente é
   // cobrado — vai com motivo e fica auditado.
   'cartao_reserva_ligado',
+  'cartao_reserva_cobra_no_talao',
   // Entrega longe (27/12/2026): o limite em km decide o preço da entrega.
   'delivery_long_distance_km',
   'delivery_long_counts_from_km',
@@ -1302,6 +1303,11 @@ const Map<String, String> kRotulosReservaCartao = <String, String>{
           'parceiro aceita ou o entregador aceita). Se o cliente cancelar antes, a reserva é '
           'liberada e a Bora não paga taxa nenhuma. Desligado = cobra na hora, como sempre. '
           'LIGAR SÓ depois de a Claude.ai confirmar que as funções do servidor estão publicadas.',
+  'cartao_reserva_cobra_no_talao':
+      'Cartão: nas lojas onde o ENTREGADOR compra (mercados e restaurantes não parceiros), cobrar só '
+          'depois do talão (nota da compra) e só o valor certo. Saiu mais barato = cobra menos, nada vai '
+          'para o saldo. Saiu mais caro = cobra a diferença no mesmo cartão. Desligado = cobra o valor '
+          'inteiro quando o entregador aceita.',
   'cartao_reserva_servicos':
       'Cartão: tipos de pedido que reservam em vez de cobrar na hora, separados por vírgula '
           '(restaurant = restaurantes, storeShopping = mercados e lojas). Os outros cobram na hora.',

@@ -92,6 +92,7 @@ class _AdminAcertoCompraSectionState extends State<AdminAcertoCompraSection> {
 
   static const _vias = {
     'carteira': 'Devolvido ao saldo do cliente',
+    'cartao_a_menos': 'Cobrado só o valor certo no cartão (nada foi para o saldo)',
     'cartao_pendente': 'A cobrar no cartão (aguarda a Stripe)',
     'cartao_cobrado': 'Cobrado no cartão',
     'bora_assume': 'A Bora assumiu a diferença',

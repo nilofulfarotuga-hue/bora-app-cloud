@@ -4264,6 +4264,22 @@ buraco para os próximos.
 
 ---
 
+## §59-A — CARTÃO: SEGURAR O VALOR E COBRAR SÓ DEPOIS DO TALÃO (31/12/2026, ordem do Danilo 18:28)
+
+Vale para pedido pago com CARTÃO em loja onde o ESTAFETA compra (não-parceira, restaurant/storeShopping).
+Interruptor `cartao_reserva_cobra_no_talao` (LIGADO a 31/12/2026).
+
+1. No pedido: segura-se exatamente o valor que o cliente vê (sem folga nenhuma: o Danilo recusou os +15 %).
+2. O estafeta aceita: NÃO se cobra.
+3. O talão fecha: igual = cobra o valor; mais barato = cobra só o valor certo, NADA vai para o saldo
+   (`orders.reserva_a_cobrar_cents`, via `cartao_a_menos`); mais caro = cobra o valor seguro e a diferença à parte
+   no mesmo cartão (0,50 € a 50 €). Se o banco recusar a diferença, a Bora assume e o Danilo é avisado.
+4. Cancelado antes de o estafeta aceitar: solta tudo. Cancelado pelo cliente depois: cobra e reembolsa menos a taxa (§ cancelamento).
+5. Entregue sem talão, ou reserva a menos de 12 h de caducar: cobra o valor seguro.
+6. Saldo usado no pedido: só volta ao saldo a parte que saiu do saldo.
+
+MB Way, dinheiro, Favores e lojas parceiras: como antes.
+
 ## §59 — PESO VARIÁVEL NOS MERCADOS NÃO-PARCEIROS (26/10/2026; app a 31/10/2026)
 
 *Autorização do Danilo:* 26/10/2026 10:16 (Lisboa), "Autorizo." à proposta; missão

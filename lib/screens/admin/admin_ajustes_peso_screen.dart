@@ -45,6 +45,7 @@ String eurosCsvAjustePeso(Object? centimos) {
 const Map<String, String> kAcertosAjustePeso = {
   'dinheiro': 'Dinheiro (acertado em mão com o estafeta)',
   'carteira': 'Carteira Bora do cliente (saldo)',
+  'cartao_a_menos': 'Cartão — cobrado só o valor certo',
   'cartao_pendente': 'Cartão — cobrança da diferença pendente',
   'cartao_cobrado': 'Cartão — diferença cobrada',
   'bora_assume': 'A Bora assume a diferença',

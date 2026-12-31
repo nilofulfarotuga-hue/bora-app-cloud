@@ -1006,6 +1006,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Not now (you won\'t get new jobs)',
   'Agora não pagas nada. Cancelas quando quiseres, sem taxa.':
       'You don\'t pay anything now. Cancel whenever you like, with no fee.',
+  'Agora só seguramos este valor no teu cartão. Cobramos depois de a compra estar feita. O total pode dar um pouco mais ou menos, por exemplo nos produtos ao quilo ou se faltar algum: se for menos, pagas menos; se for mais, cobramos a diferença no mesmo cartão e mostramos-te porquê.':
+      'For now we only hold this amount on your card. We charge it once the shopping is done. The total may be slightly more or less, for example with products sold by weight or if something is missing: if it is less, you pay less; if it is more, we charge the difference to the same card and show you why.',
   'Agradecer':
       'Thank',
   'Agradecer aos clientes':
@@ -2194,6 +2196,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Covers served',
   'Cobrado a mais no cartão: {0}':
       'Extra charged to your card: {0}',
+  'Cobrado a menos no cartão: {0}':
+      'Charged less on your card: {0}',
   'Cobramos 24 h antes':
       'We charge 24 h before',
   'Cobramos 24 h antes de cada limpeza, e só com a profissional confirmada.':
@@ -7224,6 +7228,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'I didn\'t like {0}',
   'Não havia — devolvido':
       'Not available — refunded',
+  'Não havia — não pagas':
+      'Not available — not charged',
   'Não há horas livres para sugerir neste dia.':
       'There are no free times to suggest on this day.',
   'Não há janelas livres nos próximos dias.':
@@ -7938,6 +7944,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'The coupon value is outside the limits.',
   'O valor estava só reservado no teu cartão, ainda não foi cobrado. Ao cancelar, a reserva é libertada e não pagas nada.':
       'The amount was only held on your card and has not been charged yet. If you cancel, the hold is released and you pay nothing.',
+  'O valor está seguro no teu cartão, mas ainda não foi cobrado. Só cobramos depois da compra feita, pelo valor certo. Pode dar um pouco mais ou menos, por exemplo nos produtos ao quilo.':
+      'The amount is held on your card but not charged yet. We only charge after the shopping is done, for the exact amount. It may be slightly more or less, for example with products sold by weight.',
   'O valor todo, já. Podes usar na mesma hora no próximo pedido.':
       'The full amount, right away. You can use it on your next order immediately.',
   'O valor é debitado da tua carteira Bora (se não tiveres saldo, fica como dívida).':
@@ -9986,6 +9994,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Removed',
   'Saiu mais barato: a diferença vai para a tua carteira Bora no fim.':
       'It came out cheaper: the difference goes to your Bora wallet at the end.',
+  'Saiu mais barato: só te cobramos o valor final.':
+      'It came out cheaper: we only charge you the final amount.',
   'Salada':
       'Salad',
   'Saldo':

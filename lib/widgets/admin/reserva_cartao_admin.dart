@@ -133,7 +133,7 @@ class _ReservaCartaoAdminState extends State<ReservaCartaoAdmin> {
       builder: (ctx) => AlertDialog(
         title: Text(cobrar ? 'Cobrar agora?' : 'Liberar a reserva?'),
         content: Text(cobrar
-            ? 'O cartão do cliente vai ser cobrado no valor reservado. Use só se o pedido vai mesmo seguir.'
+            ? 'O cartão do cliente vai ser cobrado no valor reservado. Se o talão ainda não fechou e a compra sair mais barata, a diferença vai para o saldo dele. Use só se o pedido vai mesmo seguir.'
             : 'A reserva no cartão do cliente é cancelada. Ele não paga nada.'),
         actions: [
           TextButton(
@@ -199,7 +199,7 @@ class _ReservaCartaoAdminState extends State<ReservaCartaoAdmin> {
           ),
           const SizedBox(height: 4),
           const Text(
-            'Cobra sozinho quando o restaurante parceiro aceita ou o entregador aceita. Se o pedido for cancelado antes, a reserva é liberada sem custo.',
+            'Cobra sozinho quando o restaurante parceiro aceita. Nas lojas onde o entregador compra, cobra depois do talão e só o valor certo. Se o pedido for cancelado antes, a reserva é liberada sem custo.',
             style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
           ),
           if (ate != null) ...[

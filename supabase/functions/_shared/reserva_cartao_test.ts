@@ -135,7 +135,7 @@ Deno.test('ler a configuração a falhar conta como desligado', async () => {
     { key: 'cartao_reserva_ligado', value: true }, { key: 'cartao_reserva_servicos', value: 'restaurant, storeShopping' },
     { key: 'cartao_reserva_max_dias_marcado', value: '3' },
   ], error: null }) }) }) };
-  igual(await lerConfigReserva(bom), { ligado: true, servicos: ['restaurant', 'storeShopping'], maxDiasMarcado: 3, margemHorasExpira: 12, piloto: [] }, 'lido');
+  igual(await lerConfigReserva(bom), { ligado: true, servicos: ['restaurant', 'storeShopping'], maxDiasMarcado: 3, margemHorasExpira: 12, piloto: [], cobraNoTalao: true }, 'lido');
 });
 
 Deno.test('ensaio: com contas na lista, só essas reservam; lista vazia = todos', () => {
@@ -153,6 +153,14 @@ Deno.test('cobra-se quando o estafeta aceita, ou quando o restaurante PARCEIRO a
   igual(pedidoAvancouParaCobrar({ status: 'preparing', is_partner_store: false, service_type: 'storeShopping' }), false, 'mercado a preparar');
   igual(pedidoAvancouParaCobrar({ status: 'preparing', is_partner_store: true, service_type: 'restaurant' }), true, 'parceiro aceitou');
   igual(pedidoAvancouParaCobrar({ status: 'created', is_partner_store: true, service_type: 'restaurant' }), false, 'parceiro ainda não aceitou');
+});
+
+Deno.test('espera pelo talão só na loja onde o estafeta compra; entregue sem talão cobra na mesma', () => {
+  const mercado = { is_partner_store: false, service_type: 'storeShopping' };
+  igual(pedidoAvancouParaCobrar({ ...mercado, status: 'driverAccepted' }, true), false, 'a comprar');
+  igual(pedidoAvancouParaCobrar({ ...mercado, status: 'onTheWay', is_purchase_finalized: true }, true), true, 'talão fechado');
+  igual(pedidoAvancouParaCobrar({ ...mercado, status: 'delivered' }, true), true, 'entregue sem talão');
+  igual(pedidoAvancouParaCobrar({ status: 'driverAccepted', is_partner_store: true, service_type: 'restaurant' }, true), true, 'parceiro como sempre');
 });
 
 Deno.test('cobrar: o pedido fica pago, o valor cobrado fica gravado e a gorjeta do carrinho fica paga', async () => {

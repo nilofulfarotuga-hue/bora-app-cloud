@@ -2829,14 +2829,4 @@ const Map<String, String> kStringsZh = <String, String>{
       '🔔 新订单！',
   '🔥 Produto em destaque':
       '🔥 推荐菜品',
-  'O valor está seguro no teu cartão, mas ainda não foi cobrado. Só cobramos depois da compra feita, pelo valor certo. Pode dar um pouco mais ou menos, por exemplo nos produtos ao quilo.':
-      '金额已在你的卡上预留，但尚未扣款。购物完成后才按实际金额扣款。可能略多或略少，例如按重量出售的商品。',
-  'Agora só seguramos este valor no teu cartão. Cobramos depois de a compra estar feita. O total pode dar um pouco mais ou menos, por exemplo nos produtos ao quilo ou se faltar algum: se for menos, pagas menos; se for mais, cobramos a diferença no mesmo cartão e mostramos-te porquê.':
-      '现在只在你的卡上预留此金额，购物完成后才扣款。总额可能略多或略少，例如按重量出售的商品或缺货：若更少，你就少付；若更多，我们会从同一张卡收取差额并说明原因。',
-  'Não havia — não pagas':
-      '缺货 — 不收费',
-  'Cobrado a menos no cartão: {0}':
-      '卡上少扣：{0}',
-  'Saiu mais barato: só te cobramos o valor final.':
-      '价格更低：我们只收取最终金额。',
 };

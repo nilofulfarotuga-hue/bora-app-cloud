@@ -13,7 +13,7 @@
 //   • 8.4 atalhos de favores · 8.1 foto opcional "do que comprar"
 import '../utils/io_compat.dart';
 
-import 'dart:async' show Timer;
+import 'dart:async' show Timer, unawaited;
 
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
@@ -34,6 +34,8 @@ import '../utils/favor_passos.dart'
         textoExigeReceita,
         textoPareceFarmacia;
 import '../services/maior_18_service.dart';
+import '../services/agendar_pedido.dart' show kHorarioFavor, kLojaFavor;
+import '../services/agendar_pedido_service.dart';
 import '../services/auto_address.dart';
 import '../widgets/auto_address_hint.dart';
 import '../config/maps_config.dart';
@@ -44,6 +46,7 @@ import '../services/payment_service.dart';
 import '../services/place_autocomplete_service.dart';
 import '../stores/cart_store.dart';
 import '../widgets/address_autocomplete_field.dart';
+import '../widgets/agendar_pedido_seletor.dart';
 import '../widgets/bora/maior_18.dart';
 import '../widgets/business_autocomplete_field.dart';
 import 'orders_screen.dart';
@@ -130,6 +133,10 @@ class _ErrandFormScreenState extends State<ErrandFormScreen> {
   String _homeStopReason = 'cartao'; // receita | cartao | dinheiro | outro
   String _speed = 'normal'; // normal | express
 
+  /// 31/12/2026: o cliente tocou em "Agendar" (só no Normal). Sem hora
+  /// escolhida não segue para o pagamento, senão o Favor saía para agora.
+  bool _agendar = false;
+
   // Coordenadas REAIS — preenchidas pelo autocomplete ou geocode. NUNCA fixas.
   LatLng? _errandLocation;
   // B1 (20/10): texto da sugestão a que [_errandLocation] pertence. Enquanto
@@ -168,6 +175,11 @@ class _ErrandFormScreenState extends State<ErrandFormScreen> {
   @override
   void initState() {
     super.initState();
+    // A hora de um Favor deixado a meio não passa para este.
+    final hora = AgendarPedidoEstado.instance;
+    if (hora.escolhaPara(kLojaFavor)) hora.limpar();
+    hora.addListener(_aoMudarHora);
+    unawaited(hora.carregarConfig());
     LimiteDinheiroService.carregar();
     // 08/10: custo da paragem e limite do adiantamento vêm do servidor.
     FavorDefinicoes.carregar().then((_) {
@@ -239,8 +251,13 @@ class _ErrandFormScreenState extends State<ErrandFormScreen> {
   }
 
 
+  void _aoMudarHora() {
+    if (mounted) setState(() {});
+  }
+
   @override
   void dispose() {
+    AgendarPedidoEstado.instance.removeListener(_aoMudarHora);
     _maior18Timer?.cancel();
     _errandLocationCtrl.removeListener(_aoMudarLocal);
     _descCtrl.dispose();
@@ -578,7 +595,10 @@ class _ErrandFormScreenState extends State<ErrandFormScreen> {
             _homeCtrl.text.trim().isNotEmpty;
         return favorOk && dropOk && homeOk;
       case _ErrandStep.when:
-        return _quote != null && !_quoting && !_aAbrirPagamento;
+        return _quote != null &&
+            !_quoting &&
+            !_aAbrirPagamento &&
+            !(_agendar && !AgendarPedidoEstado.instance.escolhaPara(kLojaFavor));
     }
   }
 
@@ -610,7 +630,11 @@ class _ErrandFormScreenState extends State<ErrandFormScreen> {
     if (_step == _ErrandStep.where) {
       setState(() => _step = _ErrandStep.what);
     } else if (_step == _ErrandStep.when) {
-      setState(() => _step = _ErrandStep.where);
+      setState(() {
+        _step = _ErrandStep.where;
+        // "Agendar" sem hora escolhida: ao voltar, o seletor abre em "agora".
+        _agendar = AgendarPedidoEstado.instance.escolhaPara(kLojaFavor);
+      });
     }
   }
 
@@ -834,8 +858,14 @@ class _ErrandFormScreenState extends State<ErrandFormScreen> {
           hasPurchase: _hasPurchase,
           homeStop: _homeActive,
           estimateCents: _estimatedCents,
+          onAgendarChanged: (v) => setState(() => _agendar = v),
           onSpeedChanged: (s) {
-            setState(() => _speed = s);
+            setState(() {
+              _speed = s;
+              // O Expresso vai logo: não leva hora marcada.
+              if (s == 'express') _agendar = false;
+            });
+            if (s == 'express') AgendarPedidoEstado.instance.limpar();
             _refreshQuote();
           },
         );
@@ -1304,6 +1334,7 @@ class _StepWhen extends StatelessWidget {
     required this.homeStop,
     required this.estimateCents,
     required this.onSpeedChanged,
+    required this.onAgendarChanged,
   });
 
   final String speed;
@@ -1312,6 +1343,7 @@ class _StepWhen extends StatelessWidget {
   final bool homeStop;
   final int estimateCents;
   final ValueChanged<String> onSpeedChanged;
+  final ValueChanged<bool> onAgendarChanged;
 
   @override
   Widget build(BuildContext context) {
@@ -1339,6 +1371,18 @@ class _StepWhen extends StatelessWidget {
           selected: speed == 'express',
           onTap: () => onSpeedChanged('express'),
         ),
+        // 31/12/2026 (ordem do Danilo): "Entregar agora" ou "Agendar". Agendado,
+        // o servidor só chama o estafeta perto da hora marcada.
+        if (speed == 'normal') ...[
+          const SizedBox(height: 10),
+          AgendarPedidoSeletor(
+            key: const Key('agendar-favor'),
+            restaurantId: kLojaFavor,
+            horas: kHorarioFavor,
+            lojaFechadaAgora: false,
+            aoMudarModo: onAgendarChanged,
+          ),
+        ],
         const SizedBox(height: 24),
         if (q != null) _Breakdown(quote: q, hasPurchase: hasPurchase),
         // [08/11/2026 · m1-dinheiro-favores] Favor com compra: se o preço na

@@ -99,12 +99,16 @@ class MarketStoreTab extends StatelessWidget {
     return '{0}-{1} min'.trArgs([lo, lo + 15]);
   }
 
+  /// Mercado sem contrato: tem taxa de serviço própria (31/12/2026).
+  bool get _ehMercado =>
+      !isPartnerStore && restaurant.category == BusinessCategory.supermarket;
+
   /// O valor antigo a riscar ao lado de [taxaAtual]. `null` quando não há
   /// risco a mostrar — riscar um valor igual ou menor que o actual não é uma
   /// descida, é ruído (e num caso seria mentira). Mesma regra do
   /// `CartStore.taxaServicoRiscada`, aplicada à taxa que este rodapé mostra.
   double? _riscoAcimaDe(double taxaAtual) {
-    final risco = RemoteFeesService.taxaServicoNaoParceiroRiscadaEur;
+    final risco = RemoteFeesService.riscadaEur(mercado: _ehMercado);
     if (risco == null || risco <= taxaAtual) return null;
     return risco;
   }
@@ -121,8 +125,10 @@ class MarketStoreTab extends StatelessWidget {
     // servidor quando já existe um, senão o valor de `platform_settings`.
     final double? taxaServicoLoja = isPartnerStore
         ? null
-        : (cartStore.taxaServicoNaoParceiro ??
-            RemoteFeesService.taxaServicoNaoParceiroEur);
+        : ((cartStore.vendorRestaurantId == restaurant.id
+                ? cartStore.taxaServicoNaoParceiro
+                : null) ??
+            RemoteFeesService.taxaEur(mercado: _ehMercado));
 
     final products = restaurantStore.partnerProductsForRestaurant(
       restaurant.id,

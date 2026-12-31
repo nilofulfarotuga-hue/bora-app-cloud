@@ -111,6 +111,8 @@ class SmallOrderFeeService {
   // subtotal, sem saco, e a taxa de pedido pequeno conta (as outras lojas
   // parceiras não a levam). O servidor manda; isto é só a conta antes do quote.
   static final Set<String> _farmacias = {};
+  // 31/12/2026: mercados sem contrato têm taxa de serviço própria (RemoteFeesService).
+  static final Set<String> _mercados = {};
   // 23/11/2026 (AUTORIZO do Danilo 23/11 13:36, Farmácia Rêgo): farmácia com margem dentro do
   // preço (`restaurants.app_markup_pct > 0`) leva só a % da taxa de serviço, sem o fixo.
   static final Set<String> _farmaciasComMargem = {};
@@ -121,6 +123,17 @@ class SmallOrderFeeService {
   /// `is_partner`), lida em [carregarLoja].
   static bool ehFarmacia(String? restaurantId) =>
       restaurantId != null && _farmacias.contains(restaurantId);
+
+  /// `true` quando a loja é um mercado sem contrato (`category =
+  /// 'supermarket'`), lida em [carregarLoja]. Mesma condição do servidor.
+  static bool ehMercadoNaoParceiro(String? restaurantId) =>
+      restaurantId != null && _mercados.contains(restaurantId);
+
+  /// Só para testes: marca/desmarca uma loja como mercado sem contrato.
+  @visibleForTesting
+  static void definirMercadoParaTeste(String restaurantId, bool mercado) {
+    mercado ? _mercados.add(restaurantId) : _mercados.remove(restaurantId);
+  }
 
   /// Taxa de serviço da farmácia para este subtotal, em euros, arredondada ao
   /// cêntimo. `null` enquanto as definições não foram lidas (o carrinho fica
@@ -310,6 +323,11 @@ class SmallOrderFeeService {
       } else {
         _farmacias.remove(restaurantId);
         _farmaciasComMargem.remove(restaurantId);
+      }
+      if (linha['category'] == 'supermarket' && linha['is_partner'] != true) {
+        _mercados.add(restaurantId);
+      } else {
+        _mercados.remove(restaurantId);
       }
       final gratis = (linha['free_delivery_min_cents'] as num?)?.toInt();
       if (gratis != null) {

@@ -511,7 +511,8 @@ class AgendarPedidoEstado extends ChangeNotifier {
   /// * "Entregar agora": `client_preparar_agendamento(loja, null)` para não
   ///   ficar marcação velha (só com o interruptor ligado ou se este aparelho
   ///   marcou alguma). Nunca trava: devolve sempre `null`.
-  /// * Favores, envios, recolha (takeaway) ou sem loja: não faz nada.
+  /// * Favor (31/12/2026): igual, com [kLojaFavor] no lugar da loja.
+  /// * Envios, recolha (takeaway) ou sem loja: não faz nada.
   Future<String?> prepararAntesDeCriar({
     required String? restaurantId,
     required OrderServiceType tipo,
@@ -519,7 +520,9 @@ class AgendarPedidoEstado extends ChangeNotifier {
   }) async {
     if (restaurantId == null ||
         (tipo != OrderServiceType.restaurant &&
-            tipo != OrderServiceType.storeShopping)) {
+            tipo != OrderServiceType.storeShopping &&
+            !(tipo == OrderServiceType.errand &&
+                restaurantId == kLojaFavor))) {
       return null;
     }
     if (ligado && escolhaPara(restaurantId)) {

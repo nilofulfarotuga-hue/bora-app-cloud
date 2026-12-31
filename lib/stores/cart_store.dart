@@ -11,6 +11,7 @@ import '../models/order_model.dart';
 import '../models/partner_product.dart' show kCentimosPorEmbalagemVolta;
 import '../models/restaurant_model.dart' show kFestasPrateleiraEncomenda;
 import '../config/business_rules.dart' show BRTokens;
+import '../services/agendar_pedido.dart' show kLojaFavor;
 import '../services/agendar_pedido_service.dart';
 import '../services/assistant_service.dart';
 import '../services/checkin_premios_service.dart';
@@ -548,18 +549,29 @@ class CartStore extends ChangeNotifier {
   /// recolha. Quem decide se há mesmo é o servidor (janelas). Festas desde
   /// 27/11/2026 (os itens "Na hora"; a encomenda de festa tem a data dela).
   bool get _lojaPodeAgendar =>
-      _tipoComHora && !_vendorComingSoon && _vendorRestaurantId != null;
+      _tipoComHora &&
+      _serviceType != OrderServiceType.errand &&
+      !_vendorComingSoon &&
+      _vendorRestaurantId != null;
 
-  /// Só a entrega de restaurante e de loja/mercado leva a hora marcada.
+  /// Só a entrega de restaurante, de loja/mercado e o Favor levam a hora
+  /// marcada.
   bool get _tipoComHora =>
       _serviceType == OrderServiceType.restaurant ||
-      _serviceType == OrderServiceType.storeShopping;
+      _serviceType == OrderServiceType.storeShopping ||
+      _serviceType == OrderServiceType.errand;
+
+  /// A quem pertence a hora escolhida: a loja do carrinho ou, num Favor (que
+  /// não tem loja), [kLojaFavor].
+  String? get _lojaDaHora => _serviceType == OrderServiceType.errand
+      ? kLojaFavor
+      : _vendorRestaurantId;
 
   /// A frase "Pedido AGENDADO para…" que segue na nota deste pedido; `null`
-  /// sem hora escolhida para esta loja ou num pedido que não a leva (favor,
-  /// envio, recolha).
+  /// sem hora escolhida para esta loja (ou para este Favor) e num pedido que
+  /// não a leva (envio, recolha).
   String? get notaDaHoraMarcada => _tipoComHora
-      ? AgendarPedidoEstado.instance.notaParaLoja(_vendorRestaurantId)
+      ? AgendarPedidoEstado.instance.notaParaLoja(_lojaDaHora)
       : null;
 
   /// Esta loja recebe pedidos agendados? Só quando o servidor deu janelas
@@ -1294,7 +1306,10 @@ class CartStore extends ChangeNotifier {
     _checkinValeId = null;
     _checkinValeValorCents = 0;
     _festasQuando = null;
-    AgendarPedidoEstado.instance.limpar();
+    // Só fica a hora escolhida no próprio formulário do Favor.
+    if (!AgendarPedidoEstado.instance.escolhaPara(kLojaFavor)) {
+      AgendarPedidoEstado.instance.limpar();
+    }
     _pickupLocation = home; // null se não houver paragem-casa
     // Favor (08/10/2026, pedido 74dd4ecc): o texto da recolha ficava com a
     // rua de um carrinho anterior ("Rua do Ferrinho") porque ninguém o
@@ -1919,7 +1934,7 @@ class CartStore extends ChangeNotifier {
     // (festas_set_schedule); uma janela escolhida antes não segue com ela.
     if (carrinhoEncomendaFesta) AgendarPedidoEstado.instance.limpar();
     _erroAgendamento = await AgendarPedidoEstado.instance.prepararAntesDeCriar(
-      restaurantId: _vendorRestaurantId,
+      restaurantId: _lojaDaHora,
       tipo: _serviceType,
     );
     if (_erroAgendamento != null) {
@@ -2114,7 +2129,7 @@ class CartStore extends ChangeNotifier {
       // hora escolhida também fica — senão a 2.ª tentativa saía "para agora".
       // Apaga-se em [limparDepoisDoPedido].
       await AgendarPedidoEstado.instance.gravarEscolha(newOrderId,
-          restaurantId: _vendorRestaurantId, manterEscolha: manterCarrinho);
+          restaurantId: _lojaDaHora, manterEscolha: manterCarrinho);
     }
     if (!manterCarrinho) limparDepoisDoPedido();
     return true;
@@ -2159,7 +2174,7 @@ class CartStore extends ChangeNotifier {
     if (outroCarrinho()) return;
     if (orderId != null && _tipoComHora) {
       await AgendarPedidoEstado.instance
-          .gravarEscolha(orderId, restaurantId: _vendorRestaurantId);
+          .gravarEscolha(orderId, restaurantId: _lojaDaHora);
       if (outroCarrinho()) return;
     }
     limparDepoisDoPedido();

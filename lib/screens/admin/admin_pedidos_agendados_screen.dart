@@ -314,7 +314,9 @@ class _AdminPedidosAgendadosScreenState extends State<AdminPedidosAgendadosScree
   /// com "Mercado/loja" quando é compra em loja.
   Widget _etiqueta(PedidoAgendado p) {
     final parceiro = p.parceiro;
-    if (parceiro == null) return const SizedBox.shrink();
+    if (parceiro == null || p.tipoServico == 'errand') {
+      return const SizedBox.shrink();
+    }
     final loja = p.tipoServico == 'storeShopping'
         ? ' · Mercado/loja'
         // 27/11/2026: casa de festas (encomenda de festa ou "Na hora" marcado).
@@ -350,12 +352,16 @@ class _AdminPedidosAgendadosScreenState extends State<AdminPedidosAgendadosScree
   }
 
   String _estado(PedidoAgendado p) => switch (p.estado) {
+        // Favor (31/12/2026): não há loja; espera pela hora marcada.
+        'created' when p.tipoServico == 'errand' =>
+          'Aguardando a hora (sem estafeta ainda)',
         'created' => 'Aguardando a loja aceitar',
         // Não parceiro: o servidor segura o pedido em "preparing", sem
         // estafeta, até 30 min antes da hora marcada.
         'preparing' when p.parceiro == false => 'Aguardando a hora (sem estafeta ainda)',
         'preparing' => 'Aceito, em preparo',
         'callingDriver' => 'Chamando estafeta',
+        'driverAccepted' when p.tipoServico == 'errand' => 'Estafeta com o Favor',
         'driverAccepted' => 'Estafeta a caminho da loja',
         'pickedUp' || 'onTheWay' => 'A caminho do cliente',
         final outro => outro,

@@ -3,7 +3,7 @@
 ///
 /// Só aparece com o interruptor `scheduled_orders_enabled` ligado e numa loja
 /// a que o servidor dá janelas (desde 30/10 também mercados e lojas não
-/// parceiras; nunca favores, envios nem festas). Com a loja FECHADA agora,
+/// parceiras) e, desde 31/12/2026, no Favor (com `kLojaFavor`); nunca envios. Com a loja FECHADA agora,
 /// "Entregar agora" fica desligado ("Loja fechada: agenda para quando abrir")
 /// e a primeira janela livre vem já escolhida (o cliente só confirma ou
 /// troca). A hora fica em [AgendarPedidoEstado]; o carrinho marca-a no
@@ -150,6 +150,7 @@ class AgendarPedidoSeletor extends StatefulWidget {
     required this.horas,
     required this.lojaFechadaAgora,
     this.pausaAte,
+    this.aoMudarModo,
     this.estado,
     this.relogio,
   });
@@ -158,6 +159,9 @@ class AgendarPedidoSeletor extends StatefulWidget {
   final BusinessHours horas;
   final bool lojaFechadaAgora;
   final DateTime? pausaAte;
+
+  /// Avisa quem o mostra: `true` = o cliente tocou em "Agendar".
+  final ValueChanged<bool>? aoMudarModo;
 
   /// Só para testes: outro estado (com a sua porta de mentira).
   final AgendarPedidoEstado? estado;
@@ -237,6 +241,7 @@ class _AgendarPedidoSeletorState extends State<AgendarPedidoSeletor> {
 
   void _mudarModo(bool agendar) {
     setState(() => _agendar = agendar);
+    widget.aoMudarModo?.call(agendar);
     if (!agendar) {
       _estado.limpar();
       return;

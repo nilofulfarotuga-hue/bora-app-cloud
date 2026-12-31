@@ -38,6 +38,23 @@ const int kAgendarAvisoParceiroMin = 30;
 /// pedido agendado (`dispatch_antecedencia_agendado_minutos`, 30 de origem).
 const int kAgendarChamaEstafetaMin = 30;
 
+/// 31/12/2026 (ordem do Danilo): o Favor também se agenda. Não tem loja; para o
+/// servidor (`_sched_windows_core`) e para a escolha da hora usa este nome.
+const String kLojaFavor = '__favor__';
+
+/// O horário em que se marcam Favores, igual ao do servidor (só serve sem rede;
+/// quem manda é o servidor). Fecha à meia-noite.
+const DayHours _diaFavor = DayHours(open: '08:00', close: '00:00');
+const BusinessHours kHorarioFavor = BusinessHours(
+  mon: _diaFavor,
+  tue: _diaFavor,
+  wed: _diaFavor,
+  thu: _diaFavor,
+  fri: _diaFavor,
+  sat: _diaFavor,
+  sun: _diaFavor,
+);
+
 /// Uma janela de entrega de 30 minutos.
 class JanelaAgendada {
   const JanelaAgendada({required this.inicio, required this.fim});

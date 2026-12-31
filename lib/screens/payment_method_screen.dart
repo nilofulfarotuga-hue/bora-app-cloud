@@ -319,8 +319,9 @@ class _PaymentMethodScreenState extends State<PaymentMethodScreen>
     }
     // Agendar pedidos (C5, 29/10/2026): a hora escolhida também segue na nota,
     // para o parceiro a ver mesmo que a gravação da hora falhe. Só com o
-    // interruptor ligado e uma escolha para esta loja.
-    marca ??= AgendarPedidoEstado.instance.notaParaLoja(cart.vendorRestaurantId);
+    // interruptor ligado e uma escolha para esta loja, e só em restaurante e
+    // mercado (31/12/2026: um favor levava a hora do pedido anterior).
+    marca ??= cart.notaDaHoraMarcada;
     final troco = _mostraTroco(cart) &&
             _trocoPara != null &&
             _trocoPara! > _totalAtual
@@ -1858,8 +1859,14 @@ class _PaymentMethodScreenState extends State<PaymentMethodScreen>
       );
       // Capture navigator BEFORE await to avoid use_build_context_synchronously.
       final navigator = Navigator.of(context);
+      final marcaPaga = cartStore.marcaDoCarrinho;
       final orderId = await orderStore.waitForOrderFromDraft(draftId);
-      if (!mounted) return;
+      if (!mounted) {
+        // Saiu do ecrã durante a espera, mas já pagou: o carrinho e a hora
+        // marcada não podem ficar para a compra seguinte.
+        await cartStore.fecharPedidoDoCartao(orderId: orderId, marca: marcaPaga);
+        return;
+      }
       if (orderId == null) {
         setState(() => _isProcessing = false);
         messenger.showSnackBar(SnackBar(
@@ -1871,7 +1878,8 @@ class _PaymentMethodScreenState extends State<PaymentMethodScreen>
         // Sem esperar: numa rede lenta o cliente não fica preso depois de pagar.
         unawaited(cartStore.registarMoradaTrocadaRascunho(draftId));
         // Clear cart anyway — order will appear via realtime when webhook completes.
-        cartStore.clearCart();
+        // A hora marcada vai junto: já seguiu no rascunho (31/12/2026).
+        unawaited(cartStore.fecharPedidoDoCartao());
         navigator.popUntil((route) => route.isFirst);
         return;
       }
@@ -1916,9 +1924,7 @@ class _PaymentMethodScreenState extends State<PaymentMethodScreen>
       await cartStore.registarMoradaTrocada(orderId);
       // Agendar pedidos (C5, 29/10/2026): grava a hora escolhida (só com o
       // interruptor ligado e uma escolha para esta loja; não-fatal).
-      await AgendarPedidoEstado.instance
-          .gravarEscolha(orderId, restaurantId: cartStore.vendorRestaurantId);
-      cartStore.clearCart();
+      await cartStore.fecharPedidoDoCartao(orderId: orderId);
       await _consumeTokensAndNavigate(tokensUsed);
       return;
     }

@@ -43,6 +43,11 @@ export interface ConfigReserva {
    * Vazio = todos. Serve para o Danilo provar com a conta dele antes de abrir a toda a gente.
    */
   piloto: string[];
+  /**
+   * 31/12/2026 (ordem do Danilo): na loja onde o ESTAFETA compra (não-parceira) só se cobra depois do
+   * talão, e só o valor certo. Desligado = cobra o reservado inteiro quando o estafeta aceita.
+   */
+  cobraNoTalao: boolean;
 }
 
 export const CONFIG_RESERVA_DESLIGADA: ConfigReserva = {
@@ -51,6 +56,8 @@ export const CONFIG_RESERVA_DESLIGADA: ConfigReserva = {
   maxDiasMarcado: 4,
   margemHorasExpira: 12,
   piloto: [],
+  // não conseguir ler a configuração = esperar pelo talão (nunca cobrar cedo demais por engano)
+  cobraNoTalao: true,
 };
 
 /** platform_settings.value é jsonb: pode vir true, "true", 4, "4"… */
@@ -59,12 +66,12 @@ function texto(v: unknown): string {
   return String(v).replace(/^"|"$/g, '').trim();
 }
 
-/** Lê os cinco settings. Qualquer erro = DESLIGADO (nunca abre a reserva por engano). */
+/** Lê os seis settings. Qualquer erro = DESLIGADO (nunca abre a reserva por engano). */
 export async function lerConfigReserva(admin: Cliente): Promise<ConfigReserva> {
   try {
     const { data, error } = await admin.from('platform_settings').select('key, value').in('key', [
       'cartao_reserva_ligado', 'cartao_reserva_servicos',
-      'cartao_reserva_max_dias_marcado', 'cartao_reserva_margem_horas', 'cartao_reserva_piloto',
+      'cartao_reserva_max_dias_marcado', 'cartao_reserva_margem_horas', 'cartao_reserva_piloto', 'cartao_reserva_cobra_no_talao',
     ]);
     if (error || !Array.isArray(data)) return CONFIG_RESERVA_DESLIGADA;
     const m: Record<string, string> = {};
@@ -78,6 +85,7 @@ export async function lerConfigReserva(admin: Cliente): Promise<ConfigReserva> {
       maxDiasMarcado: Number.isFinite(dias) && dias >= 0 ? dias : CONFIG_RESERVA_DESLIGADA.maxDiasMarcado,
       margemHorasExpira: Number.isFinite(horas) && horas > 0 ? horas : CONFIG_RESERVA_DESLIGADA.margemHorasExpira,
       piloto: (m['cartao_reserva_piloto'] ?? '').split(',').map((s) => s.trim().toLowerCase()).filter(Boolean),
+      cobraNoTalao: m['cartao_reserva_cobra_no_talao'] !== 'false',
     };
   } catch (_) {
     return CONFIG_RESERVA_DESLIGADA;
@@ -240,8 +248,25 @@ export async function capturarReservaNaStripe(key: string, piId: string, centsAC
 
 // ───────────────────────────── pedido (banco + Stripe) ─────────────────────────────
 
+/**
+ * O estafeta é que compra (loja não-parceira) e o talão ainda não fechou: a cobrança espera pelo valor
+ * certo. Entregue sem talão deixa de esperar (rede de segurança: ninguém fica por cobrar).
+ * Igual a public._reserva_espera_talao no banco.
+ */
+export function esperaPeloTalao(
+  o: { status?: unknown; is_partner_store?: unknown; service_type?: unknown; is_purchase_finalized?: unknown },
+  cobraNoTalao: boolean,
+): boolean {
+  return cobraNoTalao && o.is_partner_store !== true && ['restaurant', 'storeShopping'].includes(String(o.service_type ?? '')) &&
+    o.is_purchase_finalized !== true && String(o.status ?? '') !== 'delivered';
+}
+
 /** O pedido já avançou o bastante para se cobrar? (igual ao gatilho trg_zz_reserva_cartao_avanca) */
-export function pedidoAvancouParaCobrar(o: { status?: unknown; is_partner_store?: unknown; service_type?: unknown }): boolean {
+export function pedidoAvancouParaCobrar(
+  o: { status?: unknown; is_partner_store?: unknown; service_type?: unknown; is_purchase_finalized?: unknown },
+  cobraNoTalao = false,
+): boolean {
+  if (esperaPeloTalao(o, cobraNoTalao)) return false;
   const st = String(o.status ?? '');
   if (['driverAccepted', 'pickedUp', 'onTheWay', 'readyForPickup', 'delivered'].includes(st)) return true;
   // restaurante parceiro: aceitou e começou a preparar (a partir daqui pode editar o pedido, e isso mexe em dinheiro)
@@ -271,7 +296,7 @@ export const FILTRO_RESERVA_POR_TRATAR =
   `payment_status.eq.${PAGAMENTO_RESERVADO},and(reserva_cents.gt.0,reserva_capturada_em.is.null,reserva_libertada_em.is.null)`;
 
 const COLUNAS_PEDIDO =
-  'id, user_id, status, payment_status, payment_method, payment_intent_id, wallet_applied_cents, is_partner_store, service_type, cancellation_initiator, assigned_driver_id, restaurant_id, reserva_cents, reserva_expira_em, reserva_capturada_em, reserva_libertada_em, reserva_tentativas, reserva_alertada_em, stripe_account, created_at';
+  'id, user_id, status, payment_status, payment_method, payment_intent_id, wallet_applied_cents, is_partner_store, service_type, cancellation_initiator, assigned_driver_id, restaurant_id, reserva_cents, reserva_expira_em, reserva_capturada_em, reserva_libertada_em, reserva_tentativas, reserva_alertada_em, reserva_a_cobrar_cents, is_purchase_finalized, stripe_account, created_at';
 
 // deno-lint-ignore no-explicit-any
 export async function lerPedidoDaReserva(admin: Cliente, orderId: string): Promise<any | null> {
@@ -399,7 +424,8 @@ export async function capturarReservaDoPedido(admin: Cliente, key: string, order
   let definitivo: boolean;
   let reservaCaiu = false;
   try {
-    const r = await capturarReservaNaStripe(key, piId);
+    // depois do talão: só o valor certo (a Stripe solta o resto); sem talão: tudo o que está reservado
+    const r = await capturarReservaNaStripe(key, piId, o.reserva_a_cobrar_cents);
     if (r.acao === 'capturada' || r.acao === 'ja_capturada') {
       await marcarCobrado(admin, orderId, piId, r.recebidoCents);
       return { ...base, acao: r.acao, recebidoCents: r.recebidoCents };
@@ -426,6 +452,19 @@ export async function capturarReservaDoPedido(admin: Cliente, key: string, order
     }
   }
   return { ...base, acao: definitivo ? 'falhou_definitivo' : 'falhou_tentar_de_novo', tentativas, erro };
+}
+
+/**
+ * O cliente cancela DEPOIS de o estafeta aceitar e há taxa de cancelamento: a reserva cobra-se antes,
+ * para o reembolso menos a taxa seguir como sempre (o estafeta recebe a parte dele). Sem isto, libertar
+ * a reserva deixava a taxa por cobrar. true = cobrado; lança se a Stripe não respondeu (quem chama pára
+ * antes de cancelar e o cliente tenta outra vez).
+ */
+export async function cobrarReservaAntesDeCancelar(admin: Cliente, key: string, orderId: string): Promise<boolean> {
+  const r = await capturarReservaDoPedido(admin, key, orderId);
+  if (r.acao === 'capturada' || r.acao === 'ja_capturada') return true;
+  if (r.acao === 'falhou_tentar_de_novo') throw new Error(r.erro ?? 'cobranca_falhou');
+  return false; // não havia reserva viva: segue como até aqui
 }
 
 /** Ronda: a reserva está quase a caducar e o pedido ainda vive → cobra-se já (como antes desta missão). */

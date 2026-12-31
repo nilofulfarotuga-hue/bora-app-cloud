@@ -25,7 +25,8 @@ from cerebro import supa
 EM_ANDAMENTO = ("created", "preparing", "readyForPickup", "callingDriver", "driverAccepted", "pickedUp", "onTheWay")
 JANELA_H = 24               # pedidos mais velhos do que isto nao se vigiam
 PORTA_VIVA_S = 600          # sem sinal da VPS ha mais de 10 min = porta muda
-MARGEM_AGENDADO_MIN = 10    # agendado: atrasado so 10 min depois da hora marcada
+MARGEM_AGENDADO_MIN = 10    # agendado: atrasado so 10 min depois do FIM do horario escolhido
+JANELA_AGENDADO_MIN = 30    # sem fim gravado, o horario que a app mostra e de 30 min (_sched_windows_core)
 TABELA = "whatsapp_avisos_atraso"
 MOTIVO = "cron:atraso-pedido"
 TEXTO_CLIENTE = ("Olá! O seu pedido está a demorar mais do que o normal — peço desculpa. Estamos a tratar dele e "
@@ -72,7 +73,12 @@ def limite_do_pedido(o, media_min):
     minutos = lambda n: datetime.timedelta(minutes=n)  # noqa: E731
     marcado = _data(o.get("scheduled_for"))
     if marcado:
-        return marcado + minutos(MARGEM_AGENDADO_MIN)
+        # Danilo, 30/12/2026 (caso Sonia, ovos 18h-20h, aviso as 18:11): scheduled_for e o INICIO do horario; so ha
+        # atraso depois do FIM. Vale para todas as lojas.
+        fim = _data(o.get("janela_fim"))
+        if fim is None or fim < marcado:
+            fim = marcado + minutos(JANELA_AGENDADO_MIN)
+        return fim + minutos(MARGEM_AGENDADO_MIN)
     horas = []
     prometido = _data(o.get("prometido_ate"))
     if prometido:
@@ -97,7 +103,9 @@ def juntar_promessas(rows):
     linhas = supa.select("pedido_promessas", select="order_id,prometido_ate_mostrado,prometido_ate",
                          order_id="in.(%s)" % ",".join(ids))
     horas = {str(p["order_id"]): p.get("prometido_ate_mostrado") or p.get("prometido_ate") for p in linhas or []}
-    return [dict(o, prometido_ate=horas.get(str(o["id"]))) for o in rows]
+    janelas = supa.select("pedido_entrega_semanal", select="order_id,fim", order_id="in.(%s)" % ",".join(ids))
+    fins = {str(j["order_id"]): j.get("fim") for j in janelas or []}
+    return [dict(o, prometido_ate=horas.get(str(o["id"])), janela_fim=fins.get(str(o["id"]))) for o in rows]
 
 
 def escolher(rows, media_min, agora):
@@ -199,7 +207,7 @@ def _provas_sem_rede():
         {"id": "e-cancelado", "status": "cancelled", "created_at": h(60)},
         {"id": "f-velho", "status": "preparing", "created_at": h(25 * 60)},
         {"id": "g-agendado-futuro", "status": "created", "created_at": h(180), "scheduled_for": h(-30)},
-        {"id": "h-agendado-passou", "status": "onTheWay", "created_at": h(180), "scheduled_for": h(15)},
+        {"id": "h-agendado-passou", "status": "onTheWay", "created_at": h(180), "scheduled_for": h(45)},
         {"id": "i-estado-novo", "status": "inventado", "created_at": h(60)},
     ]
     ids = [o["id"] for o in escolher(rows, 45, agora)]

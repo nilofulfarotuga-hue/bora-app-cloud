@@ -32,11 +32,12 @@ class PedidosAtrasadosTest(unittest.TestCase):
         if os.path.exists(self.avisados):
             os.remove(self.avisados)
 
-    def _correr(self, rows, media_min=45, promessas=()):
+    def _correr(self, rows, media_min=45, promessas=(), janelas=()):
         with mock.patch.object(tarefas, "AVISADOS", self.avisados), \
                 mock.patch.object(tarefas, "_agora", return_value=AGORA), \
                 mock.patch.object(tarefas.supa, "select",
-                                  side_effect=lambda t, **k: rows if t == "orders" else list(promessas)) as sel:
+                                  side_effect=lambda t, **k: {"orders": rows, "pedido_entrega_semanal": list(janelas)}.get(
+                                      t, list(promessas))) as sel:
             out = tarefas.pedidos_atrasados(media_min)
         params = sel.call_args_list[0].kwargs
         self.assertIn("scheduled_for", params["select"])
@@ -50,10 +51,23 @@ class PedidosAtrasadosTest(unittest.TestCase):
                  "vendor_name": "Ovos Fulfaro"}]
         self.assertEqual(self._correr(rows), [])
 
-    def test_agendado_com_hora_passada_ha_15_min_avisa(self):
+    def test_agendado_sem_fim_gravado_conta_meia_hora_de_horario(self):
         rows = [{"id": "agendado-passou", "status": "onTheWay", "created_at": _ha(2 * 24 * 60),
-                 "scheduled_for": _ha(15), "client_phone": "351910000002", "vendor_name": "Ovos Fulfaro"}]
+                 "scheduled_for": _ha(39), "client_phone": "351910000002", "vendor_name": "Restaurante"}]
+        self.assertEqual(self._correr(rows), [])
+        rows[0]["scheduled_for"] = _ha(41)
         self.assertEqual(self._correr(rows), ["agendado-passou"])
+
+    def test_dentro_do_horario_escolhido_nunca_avisa(self):
+        # caso da Sonia, 30/12: ovos das 18h as 20h, a caminho as 18:10, aviso errado as 18:11
+        def ovos(inicio, fim):
+            p = {"id": "ovos", "status": "onTheWay", "created_at": _ha(240), "scheduled_for": _ha(inicio),
+                 "client_phone": "351910000005", "vendor_name": "Ovos Fulfaro"}
+            return self._correr([p], janelas=[{"order_id": "ovos", "fim": _ha(fim)}])
+        self.assertEqual(ovos(11, -109), [])
+        self.assertEqual(ovos(119, -1), [])
+        self.assertEqual(ovos(129, 9), [])
+        self.assertEqual(ovos(131, 11), ["ovos"])
 
     def test_sem_hora_nenhuma_so_depois_de_uma_hora(self):
         rows = [{"id": "normal-atrasado", "status": "onTheWay", "created_at": _ha(70),

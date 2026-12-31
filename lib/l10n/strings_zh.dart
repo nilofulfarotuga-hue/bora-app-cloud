@@ -2829,6 +2829,4 @@ const Map<String, String> kStringsZh = <String, String>{
       '🔔 新订单！',
   '🔥 Produto em destaque':
       '🔥 推荐菜品',
-  'Se for preciso pagar alguma coisa (ex.: botija de gás), escolhe Sim e pagas na app. O estafeta nunca leva o teu cartão.':
-      '如果需要付款购买东西（例如煤气罐），请选择“是”并在应用内付款。配送员绝不会拿走您的银行卡。',
 };

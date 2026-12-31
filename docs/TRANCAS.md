@@ -1148,3 +1148,8 @@ perguntar: `git push` fora de `ai/`, migrations, mudanças de estrutura e deploy
 ## 24/12/2026 — Claude.ai na nuvem, lavagem: informação para o lavador
 
 - `apply_migration` da função só de leitura `carwash_contacto_cliente` (nome do cliente para o lavador atribuído): recusada pela trava do modo automático. Não se contornou. O Danilo deu o "Sim" às 17:08 e a função foi aplicada.
+
+## 31/12/2026 — Claude Code no PC, missão favor-agendado-2026-12-31
+
+- `git push` do ramo `ai/2026-12-31-hora-agendada-nao-passa` e `gh pr create`: recusados (403, a credencial do PC só lê). Não se contornou: o remendo foi para a página `remendo-favor-agendado-etapa1-2026-12-31` do livro e a Claude.ai enviou o ramo (pedido 252, que leva as duas etapas).
+- `flutter test` no PC: não correu, por falta de memória (983 MB livres às 16:13 UTC, portão de 3 GB). Os testes correram no CI.

@@ -10040,6 +10040,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'If a product is missing, the customer wants: take it off the order (mark "not available").',
   'Se faltar um produto, o cliente quer: trocar por um parecido.':
       'If a product is missing, the customer wants: swap it for a similar one.',
+  'Se for preciso pagar alguma coisa (ex.: botija de gás), escolhe Sim e pagas na app. O estafeta nunca leva o teu cartão.':
+      'If something has to be paid for (e.g. a gas bottle), choose Yes and pay in the app. The courier never takes your card.',
   'Se já aprovaste na app MB WAY, espera mais um pouco: o pedido confirma sozinho. Se cancelares, o pedido é cancelado e o pagamento no MB WAY deixa de valer.':
       'If you already approved it in the MB WAY app, wait a little longer: the order confirms by itself. If you cancel, the order is cancelled and the MB WAY payment stops being valid.',
   'Se nenhum estafeta ligado aceitar um pedido, a Bora pode chamar-te mesmo desligado, das 8h às 23h, no máximo 3 vezes por dia. Recusar nunca te prejudica.':

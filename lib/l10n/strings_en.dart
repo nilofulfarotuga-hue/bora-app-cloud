@@ -6616,6 +6616,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Never substitute',
   'Nunca visitou':
       'Never visited',
+  'NÃO PAGAS NADA NA LOJA':
+      'YOU PAY NOTHING AT THE STORE',
   'Não':
       'No',
   'Não ajudou':
@@ -7262,12 +7264,16 @@ const Map<String, String> kStringsEn = <String, String>{
       'No ID shown / under 18',
   'Não pagas mais nada':
       'You pay nothing more',
+  'Não pagas na loja · Cobras {0}':
+      'You pay nothing at the store · You collect {0}',
   'Não pagas nada por este serviço.':
       'You don\'t pay anything for this service.',
   'Não pagas nada: o prémio cobre esta lavagem.':
       'You pay nothing: the reward covers this wash.',
   'Não pagas nada: o prémio cobre esta limpeza.':
       'You pay nothing: the reward covers this cleaning.',
+  'Não pagaste nada na loja':
+      'You paid nothing at the store',
   'Não parece um link de grupo. Cola o link inteiro que te enviaram.':
       'That doesn\'t look like a group link. Paste the full link you were sent.',
   'Não pode fazer pedidos · regularize':
@@ -7556,16 +7562,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'The courier is taking {0} orders: {1}',
   'O estafeta não compra nada e pedimos ao suporte para fechar o teu Favor.':
       'The courier will not buy anything and we will ask support to close your errand.',
-  'Não pagas na loja · Cobras {0}':
-      'You pay nothing at the store · You collect {0}',
-  'NÃO PAGAS NADA NA LOJA':
-      'YOU PAY NOTHING AT THE STORE',
-  'Só recolhes o pedido. Depois cobras {0} ao cliente e acertas com a Bora no fecho semanal.':
-      'Just pick up the order. Then collect {0} from the customer and settle with Bora in the weekly closing.',
   'O estafeta não te paga nada. A Bora paga-te no fecho semanal.':
       'The courier pays you nothing. Bora pays you in the weekly closing.',
-  'Não pagaste nada na loja':
-      'You paid nothing at the store',
   'O estafeta paga-te {0} em dinheiro quando vier buscar o pedido.':
       'The courier pays you {0} in cash when picking up the order.',
   'O estafeta precisa de ~€{0} (orçaste €{1}). Pagas o valor do talão.':
@@ -10552,6 +10550,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Outside only (exterior rinse).',
   'Só quem abriu o grupo pode fazer isto.':
       'Only the person who opened the group can do this.',
+  'Só recolhes o pedido. Depois cobras {0} ao cliente e acertas com a Bora no fecho semanal.':
+      'Just pick up the order. Then collect {0} from the customer and settle with Bora in the weekly closing.',
   'Só se aceita PDF ou foto (JPG ou PNG).':
       'Only PDF or photo (JPG or PNG) files are accepted.',
   'Só se sugere outra hora nas reservas grátis.':

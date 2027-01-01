@@ -12,6 +12,9 @@
 | github.com/Panniantong/Agent-Reach | MIT | agent-reach |
 | github.com/browser-use/browser-use | MIT | browser-use |
 | github.com/mankidev/antialgorithm | MIT | antialgorithm |
+| github.com/vercel-labs/skills | MIT | find-skills (adaptada, 01/01/2027) |
+| github.com/vercel-labs/agent-browser | Apache-2.0 | agent-browser (adaptada, 01/01/2027) |
+| github.com/heygen-com/hyperframes | Apache-2.0 | hyperframes (SKILL.md adaptado; `references/` sem alterações, 01/01/2027) |
 | Skills partilhadas pela Claude.ai (ramo `skills-partilhadas-2026-10-23`) | Apache-2.0 (LICENSE.txt em cada pasta) | cancel-unsubscribe, canvas-design, file-form, financial-calculator, frontend-design, mcp-builder, paint, return-refund, skill-creator, theme-factory, web-artifacts-builder |
 
 Os direitos de autor pertencem aos autores de cada origem. Texto das licenças: MIT

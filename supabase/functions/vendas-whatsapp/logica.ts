@@ -427,6 +427,12 @@ export function eConversaCurta(texto: string): boolean {
   return /^(h+m+|hum+|uhm+|ok+|okay|okey|ya+|yah|sim sim|ta bem|esta bem|certo|espera( ai| um pouco| la)?|um momento|ja vejo|deixa ver|deixa-me ver|kk+|ah+|ah+ ok|aha+|lol|boa|fixe|top|obg|obrigad[oa]|thanks|ty)$/.test(t);
 }
 
+/** 22/12 (Danilo): "Você tá ouvindo aí?" por áudio veio como conversa e levou "Com calma, quando souberes o que queres".
+ *  Uma pergunta que não seja conversa curta ("ok?", "hmm?") vai ao cérebro de sempre (o carrinho fica guardado). */
+export function perguntaNaConversa(texto: string): boolean {
+  return /[?？]/.test(texto ?? '') && !eConversaCurta(texto);
+}
+
 /** Respostas a "hmm", "ok", "espera": nunca a mesma duas vezes seguidas. */
 export const FRASES_CALMA_COM_CARRINHO = [
   'Com calma 🙂 Diz-me mais um produto, ou escreve "fechar" para acabarmos o pedido.',

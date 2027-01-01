@@ -209,3 +209,8 @@ Deno.test('trocar a forma de pagar', () => {
   assertEquals(L.eProblemaComLink('o link não abre'), true);
   assertEquals(L.eProblemaComLink('manda-me o link outra vez'), true);
 });
+
+Deno.test('pergunta a meio da compra vai ao cérebro, "ok?" não (22/12)', () => {
+  for (const t of ['Você tá ouvindo aí?', 'estás a ouvir-me?', 'quem és tu?']) assertEquals(L.perguntaNaConversa(t), true, t);
+  for (const t of ['ok?', 'hmm', 'espera aí', 'obrigado']) assertEquals(L.perguntaNaConversa(t), false, t);
+});

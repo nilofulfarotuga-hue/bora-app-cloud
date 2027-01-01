@@ -1,26 +1,32 @@
 ---
 name: lancar-missao-claude-code
-description: Lançar uma missão de app ou código para o Danilo: vai SEMPRE para a sessão existente "PC do Danilo" em automático (nunca VPS nem cortex_nova_ordem), uma etapa pequena por sessão, acompanhada até ao fim. Também como chegar ao PC quando uma sessão morre.
+description: "Lançar uma missão de app ou código para o Danilo: SEMPRE uma sessão NOVA no PC dele por missão, sem modo manual (nunca nuvem, VPS nem cortex_nova_ordem), uma etapa pequena por sessão, acompanhada e fechada no fim. Também como chegar ao PC quando uma sessão morre."
 ---
 
 # Lançar missão no Claude Code (caminho certo)
 
-> **Regra do Danilo (corrigida 3 vezes: 07/12, 15/12 20:48 e 16/12 10:17 — ver `erros-aprendidos`):**
-> toda missão de app ou código vai para a sessão que JÁ EXISTE **"PC do Danilo"** (claude.ai/code, ambiente
-> "bora-app-cloud · Danilo"), em modo **automático**. Nunca pela VPS nem pelo `cortex_nova_ordem` + aprovar.
-> Sessão nova (no PC ou na nuvem) só em último recurso, quando a "PC do Danilo" morreu (ver abaixo). Eu não
-> mudo o modo de permissões: se a sessão estiver em manual, digo-lhe isso numa linha logo ao colar.
+> **Regra do Danilo (01/01/2027 20:06, disse "sim"; substitui a de 07/12, 15/12 e 16/12 de usar sempre a mesma
+> sessão "PC do Danilo"):** cada missão abre uma sessão NOVA no PC dele e fecha-se quando acaba. Porquê: nos 7 dias
+> até 01/01, 76% do gasto veio de conversas muito cheias e 52% de sessões abertas há 8 horas ou mais.
+>
+> O que NÃO mudou: corre no PC ("bora-app-cloud · Danilo"), nunca na nuvem, na VPS nem pelo `cortex_nova_ordem`; e ele
+> nunca fica a carregar em "Permitir". Eu não mudo o modo de permissões: se a sessão nova nascer em Manual, não fica
+> parada à espera dele; digo-lho logo numa linha.
 
 1. Escrever o prompt completo (regras do Danilo: MODO PROTECÇÃO TOTAL, CEO-AI, motor no topo, /ctx doctor e /ctx stats no fim).
 2. Pôr o prompt como ficheiro PROMPT_<nome>_<data>.md na raiz do repo:
    - bora-app-cloud, ramo autonomous-night-2026-04-29 (push pela VPS ou GitHub web);
    - em-dia-app, ramo main: SÓ pelo GitHub web no Chrome (a chave da VPS só lê).
-3. Abrir claude.ai/code no Chrome e entrar na sessão existente "PC do Danilo" (Controlo Remoto). A nuvem
-   (Default) só se a sessão do PC morreu e uma nova por Controlo Remoto também não arranca.
+3. Abrir claude.ai/code no Chrome pessoal → **Criar** e ver, por baixo da caixa, que o computador é **"Danilo"** (ícone
+   de ecrã). Se mostrar a nuvem, trocar. No máximo 2 sessões a trabalhar ao mesmo tempo (`pc-sem-travar`): havendo
+   duas, a missão espera. PC sem ligação: guardar o texto em `claude_ai_memoria`, agendar nova tentativa e dizer-lho.
+   Continuar na mesma sessão só para um acrescento curto à missão que ainda lá corre.
 4. Escrever na caixa com type uma frase curta: "Lê PROMPT_<nome>.md na raiz e executa bloco a bloco". Colar texto grande por JS é bloqueado.
-5. O Enter é bloqueado: pôr o separador à frente e dizer ao Danilo só "carrega Enter".
+5. Carregar na seta de enviar (funcionou a 01/01/2027) e confirmar que aparece "Ignorar permissões" ou "Automático", não
+   "Manual", e que a sessão começou a trabalhar. Se o envio for recusado, pôr o separador à frente dele.
 6. Vigiar pelo e2e_log (run_id da missão) e aplicar por MCP o que vier bloqueado.
 7. NUNCA mandar missão grande pelo cortex_nova_ordem (loop).
+8. Missão acabada e conferida: a sessão não recebe mais trabalho. Fechar só as que eu abri, sem nada a correr.
 
 ## Tamanho da sessão (corrigido 2 vezes na mesma semana: 25/12 12:32 e 26/12 12:07)
 

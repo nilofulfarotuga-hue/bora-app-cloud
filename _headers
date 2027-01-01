@@ -1,0 +1,49 @@
+# Cloudflare Pages — política de cache (2026-08-31, missão endereco-web).
+# O index.html e o versao.json têm de ser sempre revalidados: são eles que
+# dizem ao browser que há versão nova. Os assets com hash no nome (o resto do
+# build Flutter) podem ficar em cache — mudam de nome quando mudam.
+
+/versao.json
+  Cache-Control: no-store
+
+/index.html
+  Cache-Control: no-cache
+
+/
+  Cache-Control: no-cache
+
+/flutter_bootstrap.js
+  Cache-Control: no-cache
+
+/main.dart.js
+  Cache-Control: no-cache
+
+/flutter_service_worker.js
+  Cache-Control: no-cache
+
+# [Estafeta web 2026-09-16] O service worker de push e a config Firebase
+# também têm de ser sempre revalidados — um SW em cache velha continuava a
+# correr código antigo durante dias.
+/firebase-messaging-sw.js
+  Cache-Control: no-cache
+  Service-Worker-Allowed: /
+
+/firebase-config.js
+  Cache-Control: no-cache
+
+# [loja-semanal-terca 2026-12-13] Página estática da camisola 3D (WebView/iframe):
+# ficheiros sem hash no nome, por isso revalidar sempre.
+/camisola3d/*
+  Cache-Control: no-cache
+
+# [14/12/2026] Links que abrem a app instalada (link do site do Guarda FC).
+# A Apple e o Android só aceitam estes ficheiros como JSON; sem isto o
+# Cloudflare servia o index.html (200, text/html) e o link abria sempre o
+# navegador. O apple-app-site-association não tem extensão: o tipo vem daqui.
+/.well-known/apple-app-site-association
+  Content-Type: application/json
+  Cache-Control: max-age=3600
+
+/.well-known/assetlinks.json
+  Content-Type: application/json
+  Cache-Control: max-age=3600

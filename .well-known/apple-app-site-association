@@ -1,0 +1,15 @@
+{
+  "applinks": {
+    "apps": [],
+    "details": [
+      {
+        "appID": "6ZS4ZU3L5P.pt.boraapp.bora",
+        "appIDs": ["6ZS4ZU3L5P.pt.boraapp.bora"],
+        "paths": ["/l/*"],
+        "components": [
+          { "/": "/l/*", "comment": "Links da loja e do carrinho (site do Guarda FC, 14/12/2026)" }
+        ]
+      }
+    ]
+  }
+}

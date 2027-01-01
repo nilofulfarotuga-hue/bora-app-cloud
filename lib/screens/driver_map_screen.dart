@@ -4916,8 +4916,11 @@ class _ShoppingListSheetContentState extends State<_ShoppingListSheetContent> {
                                         // comparar com a prateleira.
                                         child: Image.network(
                                           photoUrl,
-                                          width: 72,
-                                          height: 72,
+                                          // 01/01/2027: no restaurante pede-se
+                                          // ao balcão — foto menor, mais
+                                          // espaço para o texto.
+                                          width: _isRestaurant ? 48 : 72,
+                                          height: _isRestaurant ? 48 : 72,
                                           fit: BoxFit.cover,
                                           errorBuilder: (_, __, ___) =>
                                               const SizedBox.shrink(),
@@ -4948,7 +4951,9 @@ class _ShoppingListSheetContentState extends State<_ShoppingListSheetContent> {
                                             _ordemGrupos[item.productId],
                                       ),
                                       // Quantidade × preço unitário de balcão.
-                                      if (item.quantity > 1 && !_ehPremio(item))
+                                      if (item.quantity > 1 &&
+                                          !_isRestaurant &&
+                                          !_ehPremio(item))
                                         Padding(
                                           padding:
                                               const EdgeInsets.only(top: 2),

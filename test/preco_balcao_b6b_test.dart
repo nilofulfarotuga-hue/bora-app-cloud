@@ -73,8 +73,8 @@ void main() {
         ]),
       ),
     ));
-    expect(find.text('Tamanho: Média (18 peças)'), findsOneWidget);
-    expect(find.text('Tamanho: Grande (44 peças)'), findsOneWidget);
+    expect(find.text('Média (18 peças)'), findsOneWidget);
+    expect(find.text('Grande (44 peças)'), findsOneWidget);
     expect(find.textContaining('(+'), findsNothing);
     // E a cópia da lista continua a saber o preço das opções.
     expect(copyOrderItemsForDriverSheet(_itens).map(precoBalcaoLinha),

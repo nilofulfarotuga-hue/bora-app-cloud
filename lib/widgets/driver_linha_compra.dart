@@ -105,6 +105,7 @@ class DriverLinhaCompraTexto extends StatelessWidget {
     final nome = partirNomeCompra(WeightPortions.displayName(item));
     final corNome = riscado ? Colors.grey : Colors.black87;
     final tamanho = tamanhoDaLinha(item, info) ?? tamanhoDoMenu(item);
+    final menu = avisoTamanhoMenu(item, ordemGrupos: ordemGrupos) != null;
     final outros = info?.outrosTamanhos ?? const <String>[];
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -146,9 +147,9 @@ class DriverLinhaCompraTexto extends StatelessWidget {
                   decoration: riscado ? TextDecoration.lineThrough : null,
                 ),
               ),
-              // 20/12 (revisão do #193): num menu a faixa "GRANDE: bebida e batata grandes" já diz o
+              // 20/12 (revisão do #193): num menu a faixa "GRANDE" já diz o
               // tamanho; o selo M/G repetia-o.
-              if (tamanho != null && avisoTamanhoMenu(item, ordemGrupos: ordemGrupos) == null)
+              if (tamanho != null && !menu)
                 EtiquetaTamanho(
                   key: Key('tamanho_${item.productId}'),
                   tamanho: tamanho,
@@ -170,7 +171,12 @@ class DriverLinhaCompraTexto extends StatelessWidget {
                   ),
                 ),
               AvisoTamanhoMenu(item: item, ordemGrupos: ordemGrupos),
-              DriverItemOptions(item: item, ordemGrupos: ordemGrupos),
+              DriverItemOptions(
+                item: item,
+                ordemGrupos: ordemGrupos,
+                tamanhoJaVisivel:
+                    menu || (tamanho != null && tamanho == tamanhoDoMenu(item)),
+              ),
             ],
           ),
         ),

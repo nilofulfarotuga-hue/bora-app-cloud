@@ -119,22 +119,21 @@ void main() {
           find.text(
               'ATENÇÃO: nesta loja há outros tamanhos (MINI). Leva o NORMAL.'),
           findsOneWidget);
-      expect(find.textContaining('Extra: Cobertura Caramelo'), findsOneWidget);
+      expect(find.textContaining('+ Cobertura Caramelo'), findsOneWidget);
       expect(find.textContaining('Extra McFlurry'), findsNothing);
       expect(ConfirmarTamanhoDialogo.pergunta('NORMAL'), 'Pegaste o NORMAL?');
       expect(ConfirmarTamanhoDialogo.pergunta('225 ml'), 'Pegaste o de 225 ml?');
     });
 
-    testWidgets('as recusas não levam número nem parecem uma compra', (t) async {
+    testWidgets('só o que é para pegar: sem nomes de grupos, números nem recusas', (t) async {
       await t.pumpWidget(
           MaterialApp(home: Scaffold(body: DriverItemOptions(item: _bigMac))));
       final texto = t.widget<Text>(find.byType(Text)).textSpan!.toPlainText();
       expect(texto.split('\n'), [
-        '1. Tamanho: Médio',
-        '2. Acompanhamento: Batata',
-        '3. Bebida: Compal Pêssego',
-        '4. Sem cebola',
-        'Não quer: molho, complemento, ketchup',
+        'Médio',
+        'Batata',
+        'Compal Pêssego',
+        'SEM CEBOLA',
       ]);
     });
   });

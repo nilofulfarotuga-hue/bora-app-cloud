@@ -199,17 +199,17 @@ void main() {
     ));
 
     expect(find.text('McMenu Big Mac × 1'), findsOneWidget);
-    expect(find.textContaining('Tamanho: Médio'), findsOneWidget);
+    expect(find.textContaining('Médio'), findsOneWidget);
     // 20/12/2026 (fecho-20-12): num menu com tamanho a bebida vai sem tamanho; o tamanho do menu manda.
-    expect(find.textContaining('Bebida: Coca-Cola'), findsOneWidget);
+    expect(find.textContaining('Coca-Cola'), findsOneWidget);
     expect(find.textContaining('Coca-Cola Média'), findsNothing);
-    expect(find.textContaining('Acompanhamento: Batata'), findsOneWidget);
+    expect(find.textContaining('Batata'), findsOneWidget);
     expect(
-        find.textContaining('Complemento: Chicken McNuggets 4'),
+        find.textContaining('Chicken McNuggets 4'),
         findsOneWidget);
     // 29/12/2026 (opcoes-claras): recusas juntas no fim, remoções sem o produto.
-    expect(find.textContaining('Não quer: molho, ketchup'), findsOneWidget);
-    expect(find.textContaining('Sem pickles, sem cebola'), findsOneWidget);
+    expect(find.textContaining('Não quer'), findsNothing);
+    expect(find.textContaining('SEM PICKLES, SEM CEBOLA'), findsOneWidget);
     expect(find.textContaining('Sem Big Mac'), findsNothing);
 
     // SEM DUPLICAÇÃO no texto renderizado: cada grupo aparece UMA vez
@@ -221,12 +221,11 @@ void main() {
     // 14/12/2026: Text.rich (cores) — o texto inteiro vem do TextSpan.
     final dados = textoOpcoes.data ?? textoOpcoes.textSpan!.toPlainText();
     for (final grupo in [
-      'Tamanho:',
-      'Bebida:',
-      'Acompanhamento:',
-      'Complemento:',
-      'Sem pickles',
-      'Não quer:',
+      'Médio',
+      'Coca-Cola',
+      'Batata',
+      'McNuggets',
+      'SEM PICKLES',
     ]) {
       expect(dados.split(grupo).length - 1, 1,
           reason: '"$grupo" devia aparecer exatamente 1 vez em:\n$dados');
@@ -323,7 +322,7 @@ void main() {
         find.text('Abóbora Cabotiá (ao peso) — 500 g (meio quilo) × 1'),
         findsOneWidget);
     expect(find.textContaining('Escolhe a quantidade:'), findsNothing);
-    expect(find.textContaining('Sem sal'), findsOneWidget);
+    expect(find.textContaining('SEM SAL'), findsOneWidget);
     expect(find.textContaining('Extras:'), findsNothing);
     expect(tester.takeException(), isNull);
   });
@@ -433,17 +432,17 @@ void main() {
 
       // O extra pago, com o preço cobrado.
       expect(
-        find.textContaining('Complemento: Chicken McNuggets 4'),
+        find.textContaining('Chicken McNuggets 4'),
         findsOneWidget,
       );
       // As escolhas grátis que displayOptions escondia.
-      expect(find.textContaining('Tamanho: Médio'), findsOneWidget);
+      expect(find.textContaining('Médio'), findsOneWidget);
       // 20/12/2026 (fecho-20-12): num menu com tamanho a bebida vai sem tamanho; o tamanho do menu manda.
-    expect(find.textContaining('Bebida: Coca-Cola'), findsOneWidget);
+    expect(find.textContaining('Coca-Cola'), findsOneWidget);
     expect(find.textContaining('Coca-Cola Média'), findsNothing);
-      expect(find.textContaining('Acompanhamento: Batata'), findsOneWidget);
-      expect(find.textContaining('Não quer: molho, ketchup'), findsOneWidget);
-      expect(find.textContaining('Sem pickles, sem cebola'), findsOneWidget);
+      expect(find.textContaining('Batata'), findsOneWidget);
+      expect(find.textContaining('Não quer'), findsNothing);
+      expect(find.textContaining('SEM PICKLES, SEM CEBOLA'), findsOneWidget);
 
       // Cada grupo UMA vez — o "Complemento" que está nas duas listas não se
       // repete, e o nome puro (sem preço) não aparece uma 2.ª vez.
@@ -456,12 +455,11 @@ void main() {
       // 14/12/2026: Text.rich (cores) — o texto inteiro vem do TextSpan.
       final dados = textoW.data ?? textoW.textSpan!.toPlainText();
       for (final grupo in [
-        'Tamanho:',
-        'Bebida:',
-        'Acompanhamento:',
-        'Complemento:',
-        'Sem pickles',
-        'Não quer:',
+        'Médio',
+        'Coca-Cola',
+        'Batata',
+        'McNuggets',
+        'SEM PICKLES',
       ]) {
         expect(
           dados.split(grupo).length - 1,
@@ -567,8 +565,8 @@ void main() {
     ]);
   });
 
-  testWidgets('B2: passos numerados, remoções a vermelho e "Não, obrigado" '
-      'em cinzento pequeno', (tester) async {
+  testWidgets('B2: só o que é para pegar, uma coisa por linha; "Não, obrigado" '
+      'não aparece', (tester) async {
     await tester.pumpWidget(MaterialApp(
       home: Scaffold(
         body: DriverItemOptions(item: boxMealKfc(), ordemGrupos: ordemKfc),
@@ -578,25 +576,16 @@ void main() {
         of: find.byType(DriverItemOptions), matching: find.byType(Text)));
     final linhas = t.textSpan!.toPlainText().split('\n');
     expect(linhas, [
-      '1. Sanduíche: Coronel Double Zinger (Picante)',
-      '2. Acompanhamento: Kentucky Fries BBQ Bacon',
-      '3. Bebida: Sumol Ananás Lata 33cl',
-      '4. Complemento: 2 Hotwings',
-      '5. Molho: DIP Barbecue',
-      '6. Extra: 4 Hot Wings',
-      'Não quer: talheres',
+      'Coronel Double Zinger (Picante)',
+      'Kentucky Fries BBQ Bacon',
+      'Sumol Ananás Lata 33cl',
+      '2 Hotwings',
+      'DIP Barbecue',
+      '+ 4 Hot Wings',
     ]);
-    TextStyle? estiloDe(String texto) {
-      TextStyle? achado;
-      t.textSpan!.visitChildren((s) {
-        if (s is TextSpan && s.text == texto) achado = s.style;
-        return achado == null;
-      });
-      return achado;
-    }
-
-    expect(estiloDe('talheres')!.fontSize, 12);
-    expect(estiloDe('talheres')!.color, Colors.grey.shade500);
+    // 01/01/2027: o que não se pede não se mostra; letra grande.
+    expect(t.textSpan!.toPlainText(), isNot(contains('talheres')));
+    expect(t.style!.fontSize, greaterThanOrEqualTo(16));
     expect(ehRemocao('Sem pickles'), isTrue);
     expect(ehRemocao('Semente'), isFalse);
     expect(ehRespostaNao('Não'), isTrue);
@@ -622,12 +611,76 @@ void main() {
     final t = tester.widget<Text>(find.descendant(
         of: find.byType(DriverItemOptions), matching: find.byType(Text)));
     expect(t.textSpan!.toPlainText(),
-        'Sem cebola, sem picles');
+        'SEM CEBOLA, SEM PICLES');
     TextStyle? cebola;
     t.textSpan!.visitChildren((s) {
-      if (s is TextSpan && s.text == 'Sem cebola, sem picles') cebola = s.style;
+      if (s is TextSpan && s.text == 'SEM CEBOLA, SEM PICLES') cebola = s.style;
       return cebola == null;
     });
     expect(cebola!.color, const Color(0xFFB91C1C));
+  });
+
+  // ── 01/01/2027: pedido real 640d4fbc (McDonald's) ───────────────────────
+  CartItem mc(String nome, List<(String, String)> ops) => CartItem(
+        productId: 'mcd-640d4fbc',
+        name: nome,
+        price: 7.9,
+        selectedOptions: [
+          for (final (g, e) in ops) SelectedOption(group: g, items: [e]),
+        ],
+      );
+  List<String> pegar(CartItem i, {bool visivel = true}) =>
+      linhasParaPegar(i, tamanhoJaVisivel: visivel)
+          .map((l) => l.texto)
+          .toList();
+
+  test('pedido 640d4fbc: cada produto diz só o que é para pegar', () {
+    final bigMac = mc('McMenu® Big Mac®', const [
+      ('Selecione o Tamanho', 'Médio (Medium)'),
+      ('Selecione o seu acompanhamento', 'Batata'),
+      ('Selecione a sua bebida', 'Sumol Ananás Médio'),
+      ('Deseja adicionar um molho?', 'Sem molho'),
+      ('Deseja adicionar um complemento?', 'Não, obrigado!'),
+      ('Deseja adicionar Ketchup?', 'Sem Ketchup'),
+      ('Sem Big Mac®', 'Sem Cebola'),
+    ]);
+    expect(avisoTamanhoMenu(bigMac), 'MÉDIO');
+    expect(pegar(bigMac), ['Batata', 'Sumol Ananás', 'SEM CEBOLA']);
+    expect(
+        pegar(mc('Happy Meal® Cheeseburger', const [
+          ('Selecione o seu acompanhamento', 'Batata Pequena'),
+          ('Selecione a sua bebida', 'Um Bongo 8 Frutos'),
+          ('Deseja adicionar uma sobremesa?', 'Não, obrigado!'),
+          ('Selecione a sua oferta', 'Brinquedo'),
+          ('Deseja adicionar Ketchup?', 'Sem Ketchup'),
+        ])),
+        ['Batata Pequena', 'Um Bongo 8 Frutos', 'Brinquedo']);
+    expect(
+        pegar(mc('Chicken Wings 6',
+            const [('Deseja adicionar um molho?', 'Sem molho')])),
+        isEmpty);
+    expect(
+        pegar(mc('10 Chicken McNuggets®',
+            const [('Deseja adicionar um molho?', 'Molho Maionese e Alho')])),
+        ['Molho Maionese e Alho']);
+  });
+
+  test('o nome do grupo só fica quando a escolha sozinha não se percebe', () {
+    List<String> uma(String g, String e, {bool visivel = true}) =>
+        pegar(mc('X', [(g, e)]), visivel: visivel);
+    expect(uma('Trocar o pão', 'Bolo do caco'), ['Trocar o pão: Bolo do caco']);
+    expect(uma('Deseja adicionar talheres ao pedido?', 'Sim'),
+        ['Talheres: Sim']);
+    expect(uma('Molho', 'Extra picante'), ['Molho: Extra picante']);
+    expect(uma('Alergia a amendoim?', 'Sem amendoim'), ['SEM AMENDOIM']);
+    expect(uma('Deseja remover a cebola?', 'Sim').single.toUpperCase(),
+        'REMOVER A CEBOLA: SIM');
+    expect(uma('Tasa SDR PT', 'Tasa SDR PT'), isEmpty);
+    // O tamanho nunca se perde.
+    expect(uma('Tamanho', 'Familiar'), ['Familiar']);
+    expect(uma('Tamanho', 'Média (18 peças)'), ['Média (18 peças)']);
+    expect(uma('Tamanho', 'Grande', visivel: false), ['Grande']);
+    expect(uma('Tamanho', 'Grande'), isEmpty);
+    expect(uma('Tamanho da bebida', 'Grande'), ['Tamanho da bebida: Grande']);
   });
 }

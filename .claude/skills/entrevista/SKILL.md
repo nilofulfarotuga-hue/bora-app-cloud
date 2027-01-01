@@ -1,6 +1,6 @@
 ---
 name: entrevista
-description: "Entrevista antes de agir: uma pergunta de cada vez, cada uma com a resposta recomendada, até ~95% de certeza sobre o que se quer. Usar com um pedido vago, um plano a afinar antes de missão grande (modo Diretriz por voz) ou quando disserem 'grill me' ou 'enche-me de perguntas'."
+description: "Entrevista antes de agir: uma pergunta de cada vez, cada uma com a resposta recomendada, até ~95% de certeza sobre o que se quer. Usar com um pedido vago, um plano a afinar, antes de missão grande (modo Diretriz por voz) ou quando disserem 'grill me' ou 'enche-me de perguntas'."
 ---
 
 # Entrevista — afinar o pedido antes de mexer

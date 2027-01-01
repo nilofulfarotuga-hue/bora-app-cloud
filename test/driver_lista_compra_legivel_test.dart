@@ -418,14 +418,12 @@ void main() {
       await _abrir(t, _pedidoMcDonalds(), largura: largura);
       expect(find.textContaining('McMenu® Big Mac®'), findsOneWidget);
       for (final linha in [
-        'Tamanho: Médio',
-        'Complemento: Chicken McNuggets® 4',
-        'Acompanhamento: Batata',
-        'Sem pickles, sem queijo, sem cebola',
-        'Não quer: ketchup',
+        'MÉDIO',
+        'Chicken McNuggets® 4',
         'Molho Batatas',
+        'SEM PICKLES, SEM QUEIJO, SEM CEBOLA',
         // 20/12/2026 (fecho-20-12): num menu com tamanho a bebida vai sem tamanho.
-        'Bebida: Coca-Cola',
+        'Coca-Cola',
       ]) {
         expect(find.textContaining(linha), findsOneWidget, reason: linha);
       }
@@ -434,7 +432,10 @@ void main() {
           of: find.byType(DriverItemOptions), matching: find.byType(Text)));
       // 14/12/2026: Text.rich (cores) — o texto inteiro vem do TextSpan.
       final opcoes = opcoesW.data ?? opcoesW.textSpan!.toPlainText();
-      expect(opcoes.split('\n'), hasLength(7));
+      // 01/01/2027: o tamanho está na etiqueta e as recusas não aparecem.
+      expect(opcoes.split('\n'), hasLength(5));
+      expect(opcoes.split('\n'), contains('Batata'));
+      expect(opcoes, isNot(contains('Não quer')));
       _semCortes(t);
       expect(_fundo(t, find.byType(DriverItemOptions)),
           lessThanOrEqualTo(_topo(t, find.text('Comprado'))));
@@ -448,12 +449,12 @@ void main() {
     await _abrir(t, _pedidoKfc());
     expect(find.textContaining('Box Meal Coronel'), findsOneWidget);
     for (final linha in [
-      'Molho: DIP Barbecue',
-      'Acompanhamento: Kentucky Fries BBQ Bacon',
-      'Extra: 4 Hot Wings',
-      'Bebida: Sumol Ananás Lata 33cl',
-      'Sanduíche: Coronel Double Zinger (Picante)',
-      'Complemento: 2 Hotwings',
+      'DIP Barbecue',
+      'Kentucky Fries BBQ Bacon',
+      '+ 4 Hot Wings',
+      'Sumol Ananás Lata 33cl',
+      'Coronel Double Zinger (Picante)',
+      '2 Hotwings',
     ]) {
       expect(find.textContaining(linha), findsOneWidget, reason: linha);
     }

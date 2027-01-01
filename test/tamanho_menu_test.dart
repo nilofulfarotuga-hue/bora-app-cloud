@@ -68,7 +68,7 @@ void main() {
     expect(itensVisiveis(g[0], TamanhoMenu.grande).length, 1);
   });
 
-  testWidgets('estafeta: linha do menu Grande diz "GRANDE: bebida e batata grandes"', (tester) async {
+  testWidgets('estafeta: linha do menu Grande diz "GRANDE"', (tester) async {
     final item = CartItem(
       productId: 'p',
       name: 'McMenu Big Mac',
@@ -79,10 +79,10 @@ void main() {
         SelectedOption(group: 'Selecione a sua bebida', items: ['Fanta Laranja Zero Grande']),
       ],
     );
-    expect(avisoTamanhoMenu(item), 'GRANDE: bebida e batata grandes');
+    expect(avisoTamanhoMenu(item), 'GRANDE');
     await tester.pumpWidget(MaterialApp(home: Scaffold(body: AvisoTamanhoMenu(item: item))));
     expect(find.byKey(const Key('aviso_tamanho_menu')), findsOneWidget);
-    expect(find.text('GRANDE: bebida e batata grandes'), findsOneWidget);
+    expect(find.text('GRANDE'), findsOneWidget);
   });
 
   testWidgets('estafeta: menu Grande não mostra "Fuze Tea Médio" (caso c5a69e82)', (tester) async {
@@ -93,7 +93,7 @@ void main() {
     ]);
     await tester.pumpWidget(MaterialApp(home: Scaffold(body: DriverItemOptions(item: item))));
     final texto = tester.widget<Text>(find.byType(Text).first).textSpan!.toPlainText();
-    expect(texto, contains('Tamanho: Grande'));
+    expect(texto, contains('Grande'));
     expect(texto, contains('Fuze Tea Pêssego Hibisco Zero Açúcar'));
     expect(texto, isNot(contains('Médio')));
   });
@@ -103,7 +103,7 @@ void main() {
       SelectedOption(group: 'Tamanho', items: ['Médio']),
       SelectedOption(group: 'Bebida', items: ['Coca-Cola Média']),
     ]);
-    expect(avisoTamanhoMenu(medio), 'MÉDIO: bebida e batata médias');
+    expect(avisoTamanhoMenu(medio), 'MÉDIO');
     final acai = CartItem(productId: 'q', name: 'Açaí', price: 5, quantity: 1, selectedOptions: [
       SelectedOption(group: 'Tamanho', items: ['Grande 500ml']),
     ]);

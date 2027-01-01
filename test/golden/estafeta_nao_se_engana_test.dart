@@ -143,6 +143,42 @@ final Map<String, (String, List<_Linha>)> kLojas = {
       ),
     ]
   ),
+  // 01/01/2027: o pedido real 640d4fbc, inteiro.
+  'mcdonalds_640d4fbc': (
+    "McDonald's",
+    [
+      _Linha(_p('mr0', 'McMenu Big Arch Bacon', 12.26, qtd: 1, opcoes: const [
+        SelectedOption(group: 'Selecione o Tamanho', items: ['Médio (Medium)']),
+        SelectedOption(group: 'Selecione o seu acompanhamento', items: ['Batata']),
+        SelectedOption(group: 'Selecione a sua bebida', items: ['Sumol Ananás Médio']),
+        SelectedOption(group: 'Deseja adicionar um molho?', items: ['Sem molho']),
+        SelectedOption(group: 'Deseja adicionar um complemento?', items: ['Não, obrigado!']),
+        SelectedOption(group: 'Deseja adicionar Ketchup?', items: ['Sem Ketchup']),
+      ])),
+      _Linha(_p('mr1', 'McMenu® Big Mac®', 6.53, qtd: 1, opcoes: const [
+        SelectedOption(group: 'Selecione o Tamanho', items: ['Médio (Medium)']),
+        SelectedOption(group: 'Selecione o seu acompanhamento', items: ['Batata']),
+        SelectedOption(group: 'Selecione a sua bebida', items: ['Sumol Ananás Médio']),
+        SelectedOption(group: 'Deseja adicionar um molho?', items: ['Sem molho']),
+        SelectedOption(group: 'Deseja adicionar um complemento?', items: ['Não, obrigado!']),
+        SelectedOption(group: 'Deseja adicionar Ketchup?', items: ['Sem Ketchup']),
+        SelectedOption(group: 'Sem Big Mac®', items: ['Sem Cebola']),
+      ])),
+      _Linha(_p('mr2', 'Happy Meal® Cheeseburger', 5.0, qtd: 2, opcoes: const [
+        SelectedOption(group: 'Selecione o seu acompanhamento', items: ['Batata Pequena']),
+        SelectedOption(group: 'Selecione a sua bebida', items: ['Um Bongo 8 Frutos']),
+        SelectedOption(group: 'Deseja adicionar uma sobremesa?', items: ['Não, obrigado!']),
+        SelectedOption(group: 'Selecione a sua oferta', items: ['Brinquedo']),
+        SelectedOption(group: 'Deseja adicionar Ketchup?', items: ['Sem Ketchup']),
+      ])),
+      _Linha(_p('mr3', 'Chicken Wings 6', 4.4, qtd: 1, opcoes: const [
+        SelectedOption(group: 'Deseja adicionar um molho?', items: ['Sem molho']),
+      ])),
+      _Linha(_p('mr4', '10 Chicken McNuggets®', 4.2, qtd: 1, opcoes: const [
+        SelectedOption(group: 'Deseja adicionar um molho?', items: ['Molho Maionese e Alho']),
+      ])),
+    ]
+  ),
   'burgerking': (
     'Burger King',
     [
@@ -365,7 +401,7 @@ void main() {
       expect(find.textContaining('PEQUENO'), findsOneWidget);
     });
 
-    testWidgets('KFC Box Meal Coronel: passos numerados pela ordem do quiosque',
+    testWidgets('KFC Box Meal Coronel: só o que é para pegar, pela ordem do quiosque',
         (tester) async {
       await fotografaTela(
         tester,
@@ -374,19 +410,15 @@ void main() {
         tamanho: kTamanhos[1],
       );
       final rich = find.byWidgetPredicate((w) =>
-          w is RichText && w.text.toPlainText().contains('Sanduíche: Coronel Original'));
+          w is RichText && w.text.toPlainText().contains('Coronel Original'));
       expect(rich, findsOneWidget);
       final texto = tester.widget<RichText>(rich).text.toPlainText();
       final ordem = [
-        '1. Sanduíche: Coronel Original',
-        '2. Extra: Bacon',
-        '3. Acompanhamento: ',
-        '4. Bebida: ',
-        '5. Complemento: 2 Hot Wings',
-        '6. Molho BBQ',
-        '7. Talheres: Sim',
-        // 29/12/2026 (opcoes-claras): as recusas vão no fim, sem número.
-        'Não quer: extras, sobremesa',
+        'Coronel Original',
+        '+ Bacon',
+        '2 Hot Wings',
+        'Molho BBQ',
+        'Talheres: Sim',
       ];
       var ultimo = -1;
       for (final passo in ordem) {

@@ -4990,8 +4990,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Upcoming',
   'GPS desligado. Ativa a localização para veres a tua posição.':
       'GPS is off. Turn on location to see your position.',
-  'GRANDE: bebida e batata grandes':
-      'LARGE: large drink and large fries',
+  'GRANDE':
+      'LARGE',
   'Galeria':
       'Gallery',
   'Ganha com trabalhos de casa':
@@ -6308,8 +6308,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'Highly viewed, rarely ordered',
   'Muitos pedidos? Avisa os clientes de que vai demorar mais. Volta ao normal sozinho ao fim de 2 horas.':
       'Lots of orders? Let customers know it will take longer. It goes back to normal on its own after 2 hours.',
-  'MÉDIO: bebida e batata médias':
-      'MEDIUM: medium drink and medium fries',
+  'MÉDIO':
+      'MEDIUM',
   'Máx. cobertos (opcional)':
       'Max covers (optional)',
   'Máx. reservas (opcional)':
@@ -8238,8 +8238,8 @@ const Map<String, String> kStringsEn = <String, String>{
       'STOP AT HOME',
   'PASSO {0} DE {1}':
       'STEP {0} OF {1}',
-  'PEQUENO: bebida e batata pequenas':
-      'SMALL: small drink and small fries',
+  'PEQUENO':
+      'SMALL',
   'PRÉMIO':
       'REWARD',
   'PT50 0000 0000 0000 0000 0000 0':

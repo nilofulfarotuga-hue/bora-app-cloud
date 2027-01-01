@@ -124,8 +124,8 @@ List<SelectedOption> optionsForDriver(
 }
 
 /// 20/12/2026 (fecho-20-12, bloco 2): o tamanho do menu, bem visível em cada linha do estafeta.
-/// "GRANDE: bebida e batata grandes" / "MÉDIO: bebida e batata médias". `null` quando o item não
-/// é um menu (sem grupo de tamanho com palavra de tamanho, ou sem bebida/acompanhamento).
+/// Desde 01/01/2027 é só a palavra ("MÉDIO", "GRANDE"): menu médio = tudo médio, não é preciso
+/// explicar. `null` quando o item não é um menu (sem grupo de tamanho com palavra de tamanho, ou sem bebida/acompanhamento).
 String? avisoTamanhoMenu(CartItem item, {Map<String, int>? ordemGrupos}) {
   final opts = optionsForDriver(item, ordemGrupos: ordemGrupos);
   final eMenu = opts.any((o) {
@@ -137,11 +137,11 @@ String? avisoTamanhoMenu(CartItem item, {Map<String, int>? ordemGrupos}) {
     if (!ehGrupoTamanho(o.group) || o.items.isEmpty) continue;
     switch (tamanhoDoTexto(o.items.first)) {
       case TamanhoMenu.grande:
-        return 'GRANDE: bebida e batata grandes'.tr;
+        return 'GRANDE'.tr;
       case TamanhoMenu.medio:
-        return 'MÉDIO: bebida e batata médias'.tr;
+        return 'MÉDIO'.tr;
       case TamanhoMenu.pequeno:
-        return 'PEQUENO: bebida e batata pequenas'.tr;
+        return 'PEQUENO'.tr;
       case null:
         return null;
     }
@@ -177,80 +177,141 @@ List<LinhaOpcao> linhasParaEstafeta(CartItem item, {Map<String, int>? ordemGrupo
   ]);
 }
 
-/// Linhas com as escolhas do cliente por baixo do nome do produto, pela ordem
-/// do quiosque: com 2 ou mais linhas cada uma é um passo numerado
-/// ("1. Tamanho: Médio", "2. Acompanhamento: Batata", "3. Sem cebola").
-/// O tamanho vai a negrito, "Extra: …" a negrito, as remoções ("Sem …") a
-/// vermelho. As recusas ("Não, obrigado", "Sem molho") não são compras: vão
-/// juntas no fim, sem número, em cinzento pequeno ("Não quer: molho").
-/// Produtos sem opções (pedidos antigos) não mostram nada.
+/// Escolhas que sozinhas não dizem nada ao balcão ("Sim", "2", "Com nome"):
+/// só estas ficam com o nome do grupo à frente.
+final RegExp _escolhaVaga = RegExp(
+    r'^\s*(sim|nenhuma?|nada|com|sem|normal|outr[oa]s?|\d+)\b\s*(nome|n[uú]mero)?\s*$',
+    caseSensitive: false);
+
+/// Grupos em que tirar o nome mudava o sentido ("Trocar o pão: Bolo do caco").
+final RegExp _grupoComSentido = RegExp(
+    r'\b(trocar|remover|retirar|tirar|sem|alerg\w*|intoler\w*|lactose|gl[uú]ten)\b',
+    caseSensitive: false);
+
+final RegExp _jaDizMolho =
+    RegExp(r'molho|ketchup|maionese|mostarda|\bdip\b', caseSensitive: false);
+
+/// Taxas que vêm do Glovo como se fossem um produto ("Tasa SDR PT").
+final RegExp _naoEProduto = RegExp(r'^\s*tasa\b', caseSensitive: false);
+
+/// Uma linha curta para o estafeta: só o que é para pegar (ou tirar).
+class LinhaPegar {
+  const LinhaPegar(this.texto, {this.tirar = false});
+
+  final String texto;
+
+  /// "SEM CEBOLA": a vermelho.
+  final bool tirar;
+}
+
+/// Só o que o estafeta tem de pedir, em poucas palavras (Danilo, 01/01/2027,
+/// pedido real 640d4fbc — McDonald's: "tem um monte de letra, tem de ter
+/// poucas palavras"). Parte de [linhasParaEstafeta] e tira o que não se pede:
+///   · as recusas ("Não quer: molho, ketchup") não aparecem;
+///   · "Acompanhamento: Batata" → "Batata"; "Bebida: Sumol" → "Sumol";
+///   · o tamanho só aparece se a etiqueta grande ainda não o disser
+///     ([tamanhoJaVisivel]);
+///   · extras com "+" à frente; remoções em maiúsculas (podem ser alergias).
+List<LinhaPegar> linhasParaPegar(
+  CartItem item, {
+  Map<String, int>? ordemGrupos,
+  bool tamanhoJaVisivel = false,
+}) {
+  final saida = <LinhaPegar>[];
+  for (final l in linhasParaEstafeta(item, ordemGrupos: ordemGrupos)) {
+    final escolhas = [
+      for (final e in l.escolhas)
+        if (!_naoEProduto.hasMatch(e)) e,
+    ];
+    if (escolhas.isEmpty) continue;
+    final junto = escolhas.join(', ');
+    final rotulo = l.rotulo?.tr;
+    switch (l.tipo) {
+      case TipoOpcao.naoQuer:
+        break;
+      case TipoOpcao.tamanho:
+        final simples = l.rotulo == 'Tamanho';
+        // "Média (18 peças)" diz mais do que a etiqueta "MÉDIO": fica.
+        final soTamanho = escolhas.length == 1 &&
+            tamanhoDoTexto(junto) != null &&
+            !junto.trim().contains(' ');
+        if (simples && soTamanho && tamanhoJaVisivel && l.fim.isEmpty) break;
+        saida.add(LinhaPegar('${simples ? '' : '$rotulo: '}$junto${l.fim}'));
+      case TipoOpcao.extra:
+        saida.add(LinhaPegar('+ ${escolhas.join(' + ')}${l.fim}'));
+      case TipoOpcao.remocao:
+        // Com rótulo ("Remover a cebola: Sim") a frase fica inteira.
+        saida.add(LinhaPegar(
+            '${rotulo == null ? '' : '$rotulo: '}$junto'.toUpperCase() + l.fim,
+            tirar: true));
+      case TipoOpcao.escolha:
+        final r = l.rotulo;
+        final precisaRotulo = r != null &&
+            ((l.texto ?? '').trim().isNotEmpty ||
+                _grupoComSentido.hasMatch(r) ||
+                escolhas.any(_escolhaVaga.hasMatch) ||
+                (r.toLowerCase().startsWith('molho') &&
+                    !escolhas.every(_jaDizMolho.hasMatch)));
+        saida.add(LinhaPegar('${precisaRotulo ? '$rotulo: ' : ''}$junto${l.fim}'));
+    }
+  }
+  return saida;
+}
+
+/// O que pegar, por baixo do nome do produto: uma coisa por linha, letra
+/// grande, sem números nem nomes de grupos ([linhasParaPegar]). As remoções a
+/// vermelho. Produtos sem opções não mostram nada.
 class DriverItemOptions extends StatelessWidget {
-  const DriverItemOptions({super.key, required this.item, this.ordemGrupos});
+  const DriverItemOptions({
+    super.key,
+    required this.item,
+    this.ordemGrupos,
+    this.tamanhoJaVisivel = false,
+  });
 
   final CartItem item;
 
   /// `product_option_groups.sort_order` deste produto (nome → ordem).
   final Map<String, int>? ordemGrupos;
 
+  /// A etiqueta grande (MÉDIO/GRANDE) já está por cima.
+  final bool tamanhoJaVisivel;
+
   static const Color _vermelho = Color(0xFFB91C1C);
 
   @override
   Widget build(BuildContext context) {
-    final linhas = linhasParaEstafeta(item, ordemGrupos: ordemGrupos);
+    final linhas = linhasParaPegar(item,
+        ordemGrupos: ordemGrupos, tamanhoJaVisivel: tamanhoJaVisivel);
     if (linhas.isEmpty) return const SizedBox.shrink();
-    final numerar =
-        linhas.where((l) => l.tipo != TipoOpcao.naoQuer).length > 1;
-    final cinzento = TextStyle(fontSize: 12, color: Colors.grey.shade500);
-    // 04/12/2026 (compra-estafeta-legivel): uma opção por linha, sempre por
-    // inteiro (sem maxLines nem "…"). Continua UM só Text (Text.rich, para as
-    // cores): os testes de regressão contam cada linha uma vez dentro dele.
-    final spans = <InlineSpan>[];
-    for (var i = 0; i < linhas.length; i++) {
-      final l = linhas[i];
-      final recusa = l.tipo == TipoOpcao.naoQuer;
-      final forte =
-          l.tipo == TipoOpcao.tamanho || l.tipo == TipoOpcao.extra;
-      if (i > 0) spans.add(const TextSpan(text: '\n'));
-      final cabeca = '${numerar && !recusa ? '${i + 1}. ' : ''}'
-          '${l.rotulo == null ? '' : '${l.rotulo!.tr}: '}';
-      if (cabeca.isNotEmpty) {
-        spans.add(TextSpan(
-          text: cabeca,
-          style: recusa
-              ? cinzento
-              : TextStyle(
-                  fontWeight: forte ? FontWeight.w800 : FontWeight.w600,
-                  color: Colors.grey.shade900,
-                ),
-        ));
-      }
-      final estilo = switch (l.tipo) {
-        TipoOpcao.remocao =>
-          const TextStyle(color: _vermelho, fontWeight: FontWeight.w700),
-        TipoOpcao.naoQuer => cinzento,
-        TipoOpcao.tamanho || TipoOpcao.extra =>
-          const TextStyle(fontWeight: FontWeight.w800, color: Colors.black),
-        TipoOpcao.escolha => null,
-      };
-      spans.add(TextSpan(text: l.escolhas.join(', '), style: estilo));
-      if (l.fim.isNotEmpty) spans.add(TextSpan(text: l.fim));
-    }
+    // 04/12/2026 (compra-estafeta-legivel): sempre por inteiro (sem maxLines
+    // nem "…") e UM só Text (Text.rich, para as cores).
     return Padding(
-      padding: const EdgeInsets.only(top: 3),
+      padding: const EdgeInsets.only(top: 4),
       child: Text.rich(
-        TextSpan(children: spans),
+        TextSpan(children: [
+          for (var i = 0; i < linhas.length; i++)
+            TextSpan(
+              text: '${i == 0 ? '' : '\n'}${linhas[i].texto}',
+              style: linhas[i].tirar
+                  ? const TextStyle(
+                      color: _vermelho, fontWeight: FontWeight.w900)
+                  : null,
+            ),
+        ]),
         softWrap: true,
-        style: TextStyle(
-          fontSize: 13,
+        style: const TextStyle(
+          fontSize: 16,
           height: 1.35,
-          color: Colors.grey.shade800,
+          fontWeight: FontWeight.w600,
+          color: Colors.black87,
         ),
       ),
     );
   }
 }
 
-/// Faixa bem visível com o tamanho do menu ("GRANDE: bebida e batata grandes"). Widget à parte
+/// Faixa bem visível com o tamanho do menu ("GRANDE"). Widget à parte
 /// (fora de [DriverItemOptions], cujos testes contam um só Text). Nada se não for um menu.
 class AvisoTamanhoMenu extends StatelessWidget {
   const AvisoTamanhoMenu({super.key, required this.item, this.ordemGrupos});
@@ -274,7 +335,7 @@ class AvisoTamanhoMenu extends StatelessWidget {
         child: Text(
           aviso,
           style: const TextStyle(
-              fontSize: 13, fontWeight: FontWeight.w900, color: Colors.black),
+              fontSize: 16, fontWeight: FontWeight.w900, color: Colors.black),
         ),
       ),
     );

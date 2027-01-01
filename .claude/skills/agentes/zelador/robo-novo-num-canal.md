@@ -14,3 +14,14 @@ Antes de ligar:
 
 Provar com o conteúdo da resposta (lista de `scopes`), não com o HTTP 200 da chamada (skill
 `anti-falso-positivo-involucro`).
+
+## Vigias e guardiões: uma linha por incidente (melhoria da semana de 27/12/2026)
+
+Cicatriz: de 23/12 16:54 a 24/12 14:47 o vigia do WhatsApp da loja (`whatsapp-sempre-ligado`, "separador parado")
+escreveu `falhou` de 2 em 2 minutos: 259 das 346 linhas de erro da semana vieram dele, para um só problema.
+O alarme afogou os outros e o placar subiu 284% com só 14% mais incidentes reais.
+
+- Um vigia escreve no `e2e_log` só quando o estado MUDA: ok → falhou (uma linha, com a causa) e falhou → ok (uma
+  linha `ok` no mesmo fluxo e passo, que fecha o incidente). Enquanto continua igual, só o log local.
+- Se o problema dura, no máximo uma linha de lembrete a cada 6 h (com "continua desde HH:MM").
+- Vigia novo ou mexido: provar com `-Ensaio`/simulação que 10 voltas seguidas no mesmo estado dão 1 linha só.

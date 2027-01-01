@@ -22,7 +22,7 @@ Todos os mercados e os restaurantes sem acordo (McDonald's, Burger King, KFC). L
 - Marcar produtos por regra de nomes exige rever por amostra o que ficou de fora (fruta, legumes, talho, peixaria, padaria, charcutaria ao corte) antes de dar por feito (31/10 e 02/11/2026).
 
 ## Ferramentas
-SELECT em `products`, `order_receipts_v2`; skills `catalogo-visual`, `dedupe-market-products`, `category-mapper-v2`, `weekly-market-prices` do repo, chamadas pelo Emerson ou pela Claude.ai. Tu preparas a lista; escrever em massa pede ordem.
+SELECT em `products`, `order_receipts_v2`; skills `catalogo-visual`, `dedupe-market-products`, `category-mapper-v2` do repo (a `weekly-market-prices` foi arquivada a 27/12: preços pela `regra-unica-precos.md`), chamadas pelo Emerson ou pela Claude.ai. Tu preparas a lista; escrever em massa pede ordem.
 
 ## Escalas
 Preço a mudar → `PRECISA DO AUTORIZO`. Código ou ecrã errado → Claude.ai (e2e_log precisa-claude-ai). Nada fica "anotado para depois": erro achado é reportado na hora.

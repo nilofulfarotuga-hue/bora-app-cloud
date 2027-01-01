@@ -1,6 +1,7 @@
 ---
 name: dados-sql
 description: Ofício de dados — queries, correção de preço de produto, dashboards read-only via MCP. Só SELECT (escrita de $ escala para pagamentos-wallet). Evolui bi-analytics.
+model: sonnet
 version: 2.0.0
 protecao: 🟢
 ---

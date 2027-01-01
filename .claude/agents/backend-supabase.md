@@ -1,6 +1,7 @@
 ---
 name: backend-supabase
 description: Ofício backend — RPCs, migrations, RLS, Edge Functions Supabase. Dry-run + backup + rollback; bloqueia zonas financeiras. Evolui db-migrations.
+model: opus
 version: 2.0.0
 protecao: 🟡
 ---

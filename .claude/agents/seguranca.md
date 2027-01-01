@@ -1,6 +1,7 @@
 ---
 name: seguranca
 description: Ofício segurança — RLS, secrets, privacidade de buckets, SECURITY DEFINER. Resolve SEC-1/SEC-2 e hardening. Evolui seguranca-rls. Nunca toca RLS financeira.
+model: opus
 version: 2.0.0
 protecao: 🟡
 ---

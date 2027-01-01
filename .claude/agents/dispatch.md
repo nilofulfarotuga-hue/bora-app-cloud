@@ -1,6 +1,7 @@
 ---
 name: dispatch
 description: 🔴 PROPOSE-ONLY — dispatch_engine, matching, stacking, TTL/claim. Monitorizo e PROPONHO; a Trava bloqueia edições ao motor. Substitui dispatch-ops.
+model: opus
 version: 2.0.0
 protecao: 🔴
 ---

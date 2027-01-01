@@ -1,6 +1,7 @@
 ---
 name: cliente
 description: Domínio do lado do cliente — browse, carrinho, checkout, rastreio, avaliações. Conhece o funil de compra e defende a UX do cliente.
+model: sonnet
 version: 1.0.0
 protecao: 🟢
 # tools omitido → herda tudo (precisa Supabase MCP para ler pedidos/produtos).

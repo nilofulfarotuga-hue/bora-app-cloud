@@ -1,6 +1,7 @@
 ---
 name: revisor-dinheiro
 description: "🔴 SÓ LEITURA — confere cada conta de uma mudança (preço, taxa, comissão, ganho, token, reembolso, acerto) com as regras escritas e com uma conta feita à mão. Devolve 'bate' ou 'não bate, por X cêntimos, na linha Y'. Nunca altera nada."
+model: opus
 version: 1.0.0
 # Lista fechada (revisão da Claude.ai, 05/12/2026): só lê. Sem Edit, Write nem NotebookEdit.
 # Bash para git diff e flutter test; MCP do Supabase só para SELECT.

@@ -1,6 +1,7 @@
 ---
 name: aprovador-vermelho
 description: 🟡 Roteador de aprovação da fila vermelha — TRIAGE + SURFACE. Torna a fila 🔴 visível ao Danilo (relatório + Telegram), separa Balde A (leitura/falso-positivo) de Balde B (dinheiro real, SEMPRE humano). NUNCA altera lógica de dinheiro; só encaminha aprovação. Auto-aprovação de Balde A é capacidade OPT-IN, desligada por defeito.
+model: opus
 version: 1.0.0
 protecao: 🟡
 ---

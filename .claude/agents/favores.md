@@ -1,6 +1,7 @@
 ---
 name: favores
 description: Domínio dos favores/errands — comprar por mim (storeShopping), levar/enviar, OCR de talão, orçamento €6/€10 e consentimento over-budget.
+model: sonnet
 version: 1.0.0
 protecao: 🟢
 ---

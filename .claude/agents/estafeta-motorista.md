@@ -1,6 +1,7 @@
 ---
 name: estafeta-motorista
 description: Domínio do estafeta + TVDE — online gate, aceitar corrida, entrega com PIN, documentos, veículo. Sensível (GPS/FCM/heartbeat).
+model: sonnet
 version: 1.0.0
 protecao: 🟡
 ---

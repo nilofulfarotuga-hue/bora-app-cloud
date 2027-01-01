@@ -1,6 +1,7 @@
 ---
 name: pesquisa-concorrencia
 description: Ofício de benchmark — Glovo/Uber/Bolt/iFood. NÃO inventa; copia o que o mercado já provou. Alimenta os benchmarks do Cérebro.
+model: sonnet
 version: 1.0.0
 protecao: 🟢
 ---

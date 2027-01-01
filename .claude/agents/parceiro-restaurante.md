@@ -1,6 +1,7 @@
 ---
 name: parceiro-restaurante
 description: Domínio do parceiro restaurante/loja — menus, aceitar pedido, comissão 10+5+5%, falta de item, settlement. Sensível (comissão).
+model: sonnet
 version: 1.0.0
 protecao: 🟡
 ---

@@ -1,6 +1,7 @@
 ---
 name: chat-suporte
 description: Domínio do chat e suporte — chatbot (Robot A), tickets, base de conhecimento RAG. Orquestra as skills de FAQ/skill; nunca toca no Robot A/B.
+model: sonnet
 version: 1.0.0
 protecao: 🟢
 ---

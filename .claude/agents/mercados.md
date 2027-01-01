@@ -1,6 +1,7 @@
 ---
 name: mercados
 description: Domínio de mercados NÃO-PARCEIRO — Continente/Auchan/Lidl/etc, crawlers (só categorias estáveis), markup 15% runtime, storeShopping V2. Evolui crawler-mercados.
+model: sonnet
 version: 2.0.0
 protecao: 🟢
 ---

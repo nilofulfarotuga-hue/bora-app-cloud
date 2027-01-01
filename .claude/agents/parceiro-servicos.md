@@ -1,6 +1,7 @@
 ---
 name: parceiro-servicos
 description: Domínio de serviços — barbearias/agendamentos e Reservas Pro, com pré-pagamento €3 (€0,50 Bora + €2,50 parceiro) e desconto de chegada €2.
+model: sonnet
 version: 1.0.0
 protecao: 🟢
 ---

@@ -1,6 +1,6 @@
 ---
 name: entrevista
-description: "Entrevista antes de agir: uma pergunta de cada vez, cada uma com a resposta recomendada, até ~95% de certeza sobre o que se quer. Usar com um pedido vago, um plano a afinar ou antes de missão grande (modo Diretriz por voz)."
+description: "Entrevista antes de agir: uma pergunta de cada vez, cada uma com a resposta recomendada, até ~95% de certeza sobre o que se quer. Usar com um pedido vago, um plano a afinar antes de missão grande (modo Diretriz por voz) ou quando disserem 'grill me' ou 'enche-me de perguntas'."
 ---
 
 # Entrevista — afinar o pedido antes de mexer
@@ -26,6 +26,7 @@ e o trabalho segue. Exceção: o modo Diretriz, quando é ele que pede para ser 
    Córtex vai-se buscar (subagente se for largo). Só as **decisões** são de quem responde.
 4. **Querer vs. "devia querer"**: ouvir o que a pessoa quer de facto, não o que acha que
    devia pedir. Repetir a intenção pelas palavras dela.
+   Cada pergunta escreve-se de modo que um simples "sim" aceite a resposta recomendada.
 5. **Parar a ~95%**: quando a fronteira está vazia e a intenção foi confirmada com um "sim"
    claro (não "faz como achares"). Só então se age.
 

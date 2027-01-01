@@ -22,6 +22,9 @@
 | **ceo-ai** | orchestrator | Motor de decisão estratégica; arranca no início de cada tarefa (MODO PROTECÇÃO TOTAL). |
 | **prompt-blindado-validator** | validator | Valida estrutura do prompt (MODO PROTECÇÃO, CEO-AI, business_rules, git push, /ctx, admin) antes de executar. |
 | **auto-rules-sync** | sync | Sincronizar regras de negócio entre código, CEO-AI e Obsidian quando uma regra muda. |
+| **find-skills** | meta | Procurar, avaliar e instalar skills de fora; ver primeiro o que já existe. |
+| **agent-browser** | tooling | Navegador por linha de comandos para sites públicos e páginas nossas (sem contas do Danilo). |
+| **hyperframes** | marketing | Vídeo do zero por código (HTML vira MP4). Vídeo gravado com fala: `editar-video`. |
 | **cartaz-parceiro** | marketing | Cartazes/cartões de mesa/anúncio de parceiro novo: arte ChatGPT a partir das fotos REAIS do parceiro + logos/título/QR por cima (aprovado 02/12/2026, Jyosmi). |
 | **antialgorithm** | criativo | Ideias, nomes, slogans, cartazes e ecrãs quando a escolha criativa é livre: escreve a resposta óbvia e foge dela, usando o que é só deste caso. Regras do Danilo e business_rules mandam mais. Origem mankidev (MIT), adicionada 20/12/2026. |
 | **onboard-partner-restaurant** | onboarder | Onboardar restaurante parceiro de pasta (info.yaml+produtos.csv+fotos) via register-partner. Dry-run default. |

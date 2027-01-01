@@ -126,3 +126,30 @@ export function blocoReceberHtml(net: string, frase: string | null | undefined):
         '<div style="margin-top:4px;color:#7C2D12;font-size:13px">' + esc(NAO_SE_PERDE) + '</div></div>'
       : '<div style="margin-top:6px;color:#14532D">A transferência é feita na segunda-feira.</div></div>')
 }
+
+/**
+ * Número que pode receber MB Way, tal como veio, ou null. Em Portugal só os telemóveis (9 dígitos a
+ * começar por 9); números estrangeiros passam quando trazem o indicativo (+ ou 00).
+ */
+export function telemovelMbway(numero: unknown): string | null {
+  const bruto = String(numero ?? '').trim()
+  const n = bruto.replace(/[^\d+]/g, '').replace(/^(\+|00)?351(?=\d{9}$)/, '')
+  if (/^\d{9}$/.test(n)) return n.startsWith('9') ? bruto : null
+  return /^(\+|00)\d{8,15}$/.test(n) ? bruto : null
+}
+
+/**
+ * Como acertar com esta pessoa, no aviso ao Danilo (B-2, 01/01/2027). Só texto, nenhum valor.
+ * A Bora paga: MB Way se houver telemóvel; senão o IBAN; senão diz para ver a ficha. A pessoa deve à
+ * Bora: só o MB Way, se houver. Um telefone fixo nunca aparece como MB Way.
+ */
+export function comoPagar(
+  x: { mbway?: string | null; iban?: string | null } | null | undefined,
+  boraPaga: boolean,
+): string {
+  const mbway = telemovelMbway(x?.mbway)
+  if (mbway) return 'MB Way ' + mbway
+  if (!boraPaga) return ''
+  const iban = String(x?.iban ?? '').trim()
+  return iban ? 'IBAN ' + iban : 'sem MB Way: ver a ficha'
+}

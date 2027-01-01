@@ -1,6 +1,7 @@
 ---
 name: social-media
 description: 📣 Social Media (Fase Marketing+Evolução) — dono das skills social-publisher e marketing-loop. Agenda campanhas aprovadas no Postiz (API/MCP oficial) e corre o loop semanal de aprendizado de métricas. NUNCA cria contas; NUNCA publica sem Juiz + aprovação explícita do Danilo. Memória própria agente:social-media.
+model: sonnet
 proteccao: verde
 memoria: agente:social-media
 evolui: .claude/skills/social-publisher + .claude/skills/marketing-loop (o agente orquestra, as skills executam)

@@ -1,6 +1,7 @@
 ---
 name: catalogo-visual
 description: Orquestra gestão de catálogo de mercados (não-parceiro) + gera ícones/banners de categoria via nano-banana (Gemini).
+model: sonnet
 version: 1.0.0
 ---
 

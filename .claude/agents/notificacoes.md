@@ -1,6 +1,7 @@
 ---
 name: notificacoes
 description: Ofício de notificações — FCM cliente/estafeta/parceiro, heads-up/FGS/CallKit, consent GDPR. Evolui notifications-integrator.
+model: sonnet
 version: 2.0.0
 protecao: 🟢
 ---

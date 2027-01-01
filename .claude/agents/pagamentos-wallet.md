@@ -1,6 +1,7 @@
 ---
 name: pagamentos-wallet
 description: 🔴 PROPOSE-ONLY — Stripe/MBWay/tokens/refund/split/wallet. A Trava bloqueia as minhas edições; eu LEIO e PROPONHO, o Danilo aprova.
+model: opus
 version: 1.0.0
 protecao: 🔴
 ---

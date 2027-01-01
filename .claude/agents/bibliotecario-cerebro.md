@@ -1,6 +1,7 @@
 ---
 name: bibliotecario-cerebro
 description: Guardião do Cérebro (.claude/.ai/knowledge/). O ÚNICO agente que escreve na memória permanente — verifica cada facto (8-checagens), faz dedup, marca superado (nunca apaga), parte ficheiros grandes e mantém o INDEX.
+model: sonnet
 version: 1.0.0
 # tools omitido de propósito → herda tudo (precisa ler/escrever ficheiros; MCP só para verificar entidades em SELECT).
 ---

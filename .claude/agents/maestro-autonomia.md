@@ -1,6 +1,7 @@
 ---
 name: maestro-autonomia
 description: 🎛️ Maestro da Autonomia (Fase 5) — dono do ciclo do loop autónomo. Pega o próximo item do backlog de paridade admin, CLASSIFICA o nível (1/2/3) pelo que toca × zonas-protegidas, convoca o esquadrão PEQUENO certo, passa SEMPRE pelo Juiz, e posta na Central. Evolui a Edge Function robot-b. Memória própria agente:maestro-autonomia.
+model: opus
 proteccao: amarela
 memoria: agente:maestro-autonomia
 evolui: supabase/functions/robot-b (Motor de Perfeição Contínua v4)

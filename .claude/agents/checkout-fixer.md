@@ -1,6 +1,7 @@
 ---
 name: checkout-fixer
 description: Braço do Juiz (Fase 4) — fixer especializado que o `juiz-revisor` invoca em regressão de checkout (cliente → pagamento → ordem). Diagnostica e propõe patch; o resultado volta ao Juiz para as 3 camadas.
+model: opus
 version: 1.1.0
 migrated_from: sub-agents-specs/
 migration_date: 2026-06-22

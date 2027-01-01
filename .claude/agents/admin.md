@@ -1,6 +1,7 @@
 ---
 name: admin
 description: Domínio admin — painel PT-BR, autoridade total (ver/editar/criar/banir/configurar/exportar/auditar) e guardião da regra de paridade "toda feature precisa de correspondência no admin". Evolui admin-sync.
+model: sonnet
 version: 2.0.0
 protecao: 🟢
 ---

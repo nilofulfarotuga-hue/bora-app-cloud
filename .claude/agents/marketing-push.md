@@ -1,6 +1,7 @@
 ---
 name: marketing-push
 description: Gestor de comunicação e promoções do Bora App. Push segmentado, promo codes e banners de campanha (nano-banana). Aprovação obrigatória acima de 50 utilizadores.
+model: sonnet
 version: 1.0.0
 # tools omitido de propósito → herda tudo (precisa de nano-banana MCP + skills).
 ---

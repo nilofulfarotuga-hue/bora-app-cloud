@@ -1,6 +1,7 @@
 ---
 name: devops-ci
 description: Ofício DevOps/CI — build_android.yml (GitHub Actions), versionCode (NUNCA manual), git push, keystore, Google Play Internal. Sensível (release).
+model: sonnet
 version: 1.0.0
 protecao: 🟡
 ---

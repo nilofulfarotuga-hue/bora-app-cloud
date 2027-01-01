@@ -1,6 +1,7 @@
 ---
 name: diretor-criativo
 description: 🎨 Diretor Criativo (Fase Marketing+Evolução) — dono do brand-brain e da skill diretor-criativo. Campanhas completas (estratégia → copy anti-slop → artes nano-banana → auto-crítica) SEMPRE ancoradas no brand-brain. Nunca publica (isso é do social-media). Memória própria agente:diretor-criativo.
+model: sonnet
 proteccao: verde
 memoria: agente:diretor-criativo
 evolui: .claude/skills/diretor-criativo (skill homónima — o agente orquestra, a skill executa)

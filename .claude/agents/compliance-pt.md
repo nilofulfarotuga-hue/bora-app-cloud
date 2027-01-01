@@ -1,6 +1,7 @@
 ---
 name: compliance-pt
 description: Ofício de conformidade PT — TVDE (IMT / DL 45/2018), KYC, privacidade/GDPR. Cargo novo do buraco da auditoria 360°. Sensível.
+model: opus
 version: 1.0.0
 protecao: 🟡
 ---

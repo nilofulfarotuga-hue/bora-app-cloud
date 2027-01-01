@@ -1,6 +1,7 @@
 ---
 name: e2e-test-builder
 description: Braço do Juiz (Fase 4) — braço de GERAÇÃO de teste do `juiz-revisor`. Cria testes E2E (Flutter integration_test) para features novas, que o TestSprite (Camada 1) corre. Chamado quando falta cobertura para julgar.
+model: sonnet
 version: 1.1.0
 migrated_from: sub-agents-specs/
 migration_date: 2026-06-22

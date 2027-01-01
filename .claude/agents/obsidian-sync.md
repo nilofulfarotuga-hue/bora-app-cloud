@@ -1,6 +1,7 @@
 ---
 name: obsidian-sync
 description: Sincroniza (unidirecional, idempotente) o vault Obsidian do Danilo para .claude/.ai/knowledge/from-obsidian/ via hash SHA256.
+model: haiku
 version: 1.0.0
 tools: Bash, Read, Write, Edit, Grep, Glob
 ---

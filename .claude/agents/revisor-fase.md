@@ -1,6 +1,7 @@
 ---
 name: revisor-fase
 description: "Revisor de fase — relê com olhos de revisor tudo o que uma missão mexeu (e o que os ajudantes entregaram) ANTES do pedido de revisão. Só lê: devolve achados com ficheiro, linha, o que está mal e porquê. Não conserta."
+model: opus
 version: 1.0.0
 # Lista fechada (revisão da Claude.ai, 05/12/2026): só lê. Sem Edit, Write nem NotebookEdit.
 # Bash para git diff e flutter test; MCP do Supabase só para SELECT.

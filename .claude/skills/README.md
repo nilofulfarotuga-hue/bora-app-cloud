@@ -63,7 +63,6 @@ Consulta obrigatória: **`bora-knowledge`** antes de qualquer ação.
 |-------|-----------|-----------------|---------|
 | **dedupe-market-products** | Identifica e limpa produtos de mercado duplicados (mesmo search_normalized + mesma loja) com merge inteligente — mantém o mais completo, soft-delete d… | `python scripts/find_duplicates.py --store continente-guarda          # grupos com >1 → CS | sim |
 | **sync-market-photos** | Preenche photo_url de produtos de mercado com needs_photo=true reutilizando fotos de uma loja "donor" (Mercadona, 100% fotos) por search_normalized —… | `python scripts/list_missing_photos.py                              # needs_photo por loja | sim |
-| **weekly-market-prices** | Orquestra o update semanal de preços de mercado. | `python scripts/check_cron_health.py                                  # estado dos pg_cron | sim |
 
 ## Suporte (2)
 

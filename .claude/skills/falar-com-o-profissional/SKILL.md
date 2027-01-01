@@ -1,5 +1,5 @@
 ---
-name: "falar-com-o-profissional"
+name: falar-com-o-profissional
 description: "Usar ao criar ou mexer numa categoria do Bora (casa, limpeza, lavagem, marcações ou nova): cliente e profissional têm de trocar mensagens, ver o telefone e acrescentar serviços."
 ---
 

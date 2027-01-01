@@ -28,7 +28,7 @@ NÃO-PARCEIRO**. Confundir parceiro com não-parceiro é erro grave (pricing dif
 
 ## Ferramentas
 - **Skills de catálogo (orquestradas, não duplicadas):** `category-mapper-v2`, `market-data-sync`,
-  `market-data-cleaner`, `dedupe-market-products`, `weekly-market-prices`, `add-home-category`,
+  `market-data-cleaner`, `dedupe-market-products`, `add-home-category`,
   `taxonomy-mapper`, `sync-market-photos`.
 - **nano-banana MCP** (`mcp__nano-banana__*`) — geração de imagens Gemini.
 - **Supabase MCP** — `list_tables`, `execute_sql` (read p/ inspeção; mutações via skills com dry-run).

@@ -27,6 +27,17 @@ select count(*) from e2e_log where fluxo = 'emerson-encaminha' and estado = 'pre
   and created_at >= :ini and created_at < :fim;
 ```
 
+**Erros sem ok lê-se sempre com os incidentes** (conferência de 27/12/2026): na semana 21-27/12 o número subiu de
+90 para 346 linhas, mas só de 37 para 42 incidentes; um vigia escrevia de 2 em 2 min. Ao lado do número 1 escreve-se:
+
+```sql
+set statement_timeout = '8s';
+select count(distinct (e.fluxo, e.passo)) from e2e_log e where e.created_at >= :ini and e.created_at < :fim
+  and e.estado in ('falhou','erro','bloqueado')
+  and not exists (select 1 from e2e_log o where o.fluxo = e.fluxo and o.passo = e.passo
+                  and o.created_at > e.created_at and o.estado in ('ok','feito'));
+```
+
 Consultas de reserva (se a vista ainda não existir), uma de cada vez e com limite de tempo (nunca `count(*)` sem
 filtro de data, regra de 13/12):
 

@@ -38,10 +38,15 @@
 // um por pessoa). NENHUM valor muda. Se a trava ainda não existir no servidor (SQL R1a por aplicar)
 // ou a pergunta falhar, o recibo sai exatamente como antes.
 
+// v10 (01/01/2027, fecho-2-semanas B-2): o aviso ao Danilo mandava pagar a uma loja por "MB Way" para
+// o telefone FIXO dela. Agora: MB Way só para telemóvel; sem MB Way mostra o IBAN (o campo "iban" vem
+// de weekly_closeout_compile, PROPOSTA_20270101_fecho_semanal_iban_em_vez_de_fixo.sql); sem nenhum dos
+// dois diz para ver a ficha. Só texto: NENHUM valor muda.
+
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 import { secretKey } from '../_shared/keys.ts'
 import { exigirServidor, respostaAoPing } from '../_shared/chaves.ts'
-import { blocoReceberHtml, fraseRetido, linhaRetida, podeSerRetida, saldoDaSemanaCents, segundaLisboa } from './logica.ts'
+import { blocoReceberHtml, comoPagar, fraseRetido, linhaRetida, podeSerRetida, saldoDaSemanaCents, segundaLisboa } from './logica.ts'
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -292,16 +297,18 @@ Deno.serve(async (req) => {
   const zeroCount = summary.zero_count ?? 0
   const per = ddmm(ws) + '-' + ddmm(summary.week_end ?? ws)
 
-  const linhas = (arr) => arr.map((x) =>
-    '• ' + x.name + ' ' + eur(x.amount_cents) + (x.mbway ? ' (MB Way: ' + x.mbway + ')' : '')).join(NL)
+  const linhas = (arr, boraPaga) => arr.map((x) => {
+    const como = comoPagar(x, boraPaga)
+    return '• ' + x.name + ' ' + eur(x.amount_cents) + (como ? ' (' + como + ')' : '')
+  }).join(NL)
   const linhasProb = problemas.map((x) =>
     '• ' + x.name + ' ' + eur(x.amount_cents) + ' — ' + x.motivo +
     (x.mbway ? ' (tel: ' + x.mbway + ')' : '')).join(NL)
   const linhasExcl = excluidos.map((x) =>
     '• ' + x.name + ' ' + eur(x.amount_cents) + ' — ' + x.motivo).join(NL)
   const pushBody =
-    'A PAGAR (Bora paga): ' + (toPay.length ? NL + linhas(toPay) : 'ninguem') + NL + NL +
-    'A RECEBER (devem a Bora): ' + (toReceive.length ? NL + linhas(toReceive) : 'ninguem') + NL + NL +
+    'A PAGAR (Bora paga): ' + (toPay.length ? NL + linhas(toPay, true) : 'ninguem') + NL + NL +
+    'A RECEBER (devem a Bora): ' + (toReceive.length ? NL + linhas(toReceive, false) : 'ninguem') + NL + NL +
     'Zerados: ' + zeroCount +
     (problemas.length ? NL + NL + 'NAO RECEBERAM O EMAIL (' + problemas.length + '):' + NL + linhasProb : '') +
     (excluidos.length ? NL + NL + 'FORA DO FECHO POR SEREM DEMO (' + excluidos.length + '):' + NL + linhasExcl : '')
@@ -407,8 +414,8 @@ function buildAdminSummaryHtml(per, toPay, toReceive, zero, boraMbway, problemas
     ? '<h3 style="color:#6B7280;margin-bottom:4px">FORA DO FECHO POR SEREM DEMO (' + excluidos.length + ')</h3><ul>' +
       excluidos.map((x) => '<li><b>' + escapeHtml(x.name) + '</b> - ' + eur(x.amount_cents) + ' — ' + escapeHtml(x.motivo) + '</li>').join('') + '</ul>'
     : ''
-  const li = (arr) => arr.length
-    ? arr.map((x) => '<li><b>' + escapeHtml(x.name) + '</b> - ' + eur(x.amount_cents) + (x.mbway ? ' · MB Way ' + escapeHtml(x.mbway) : '') + ' <span style="color:#999">(' + x.type + ')</span></li>').join('')
+  const li = (arr, boraPaga) => arr.length
+    ? arr.map((x) => '<li><b>' + escapeHtml(x.name) + '</b> - ' + eur(x.amount_cents) + (comoPagar(x, boraPaga) ? ' · ' + escapeHtml(comoPagar(x, boraPaga)) : '') + ' <span style="color:#999">(' + x.type + ')</span></li>').join('')
     : '<li style="color:#999">ninguem</li>'
   const probs = (problemas && problemas.length)
     ? '<h3 style="color:#B45309;margin-bottom:4px">NÃO RECEBERAM O EMAIL (' + problemas.length + ')</h3><ul>' +
@@ -417,8 +424,8 @@ function buildAdminSummaryHtml(per, toPay, toReceive, zero, boraMbway, problemas
     : ''
   return META + '<div style="font-family:system-ui,Arial,sans-serif;max-width:600px;margin:auto">' +
     '<h2 style="color:' + GREEN + '">Fecho da semana ' + per + '</h2>' +
-    '<h3 style="color:#166534;margin-bottom:4px">A PAGAR (Bora paga)</h3><ul>' + li(toPay) + '</ul>' +
-    '<h3 style="color:#9A3412;margin-bottom:4px">A RECEBER (devem à Bora)</h3><ul>' + li(toReceive) + '</ul>' +
+    '<h3 style="color:#166534;margin-bottom:4px">A PAGAR (Bora paga)</h3><ul>' + li(toPay, true) + '</ul>' +
+    '<h3 style="color:#9A3412;margin-bottom:4px">A RECEBER (devem à Bora)</h3><ul>' + li(toReceive, false) + '</ul>' +
     probs + excl +
     '<p style="color:#555">Zerados: <b>' + zero + '</b></p>' +
     (boraMbway ? '<p style="font-size:12px;color:#777">MB Way da Bora para cobranças: <b>' + escapeHtml(boraMbway) + '</b></p>' : '<p style="font-size:12px;color:#B45309">Falta definir o MB Way da Bora (Acertos da semana -> configurar).</p>') +
